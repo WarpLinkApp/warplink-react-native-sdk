@@ -18,8 +18,7 @@ export function autoDispatchUrl(
   // the rule the cold and deferred paths already follow. A new configure()
   // registers this same handler again, so without the check an answer that
   // crossed one was handed to the new onLink. iOS stays silent there too: its
-  // configure() cancels the tap in flight (`supersedeInFlightTap`). Bead:
-  // warplink-4uzm.
+  // configure() cancels the tap in flight (`supersedeInFlightTap`).
   //
   // Checked once, as the answer arrives, and not again after the waits below.
   // Both natives decide a tap at its answer, so an answer that arrived under

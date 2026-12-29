@@ -87,6 +87,8 @@ class WarpLinkModule(
                     "E_INVALID_API_KEY_FORMAT",
                     "apiKey is required"
                 )
+            // Attribution requests report this as their sdk_platform, not "android".
+            WarpLink.declareHostWrapper("react-native")
             WarpLink.configure(reactApplicationContext, apiKey, readWarpLinkOptions(config))
             promise.resolve(null)
         } catch (e: Exception) {

@@ -36,7 +36,7 @@ export function enqueueArrival<T>(work: () => Promise<T>): Promise<T> {
  * the latest tap number at that moment would miss it, and the older tap would
  * deliver an answer the newer tap has already superseded: on Android, the
  * cancellation that newer resolve caused, an E_NETWORK_ERROR for a network that
- * never failed (warplink-8jih).
+ * never failed.
  *
  * The queue tail is read once, at the call. Anything appended after that
  * arrived after the answer, and a later navigation cannot silence an answer

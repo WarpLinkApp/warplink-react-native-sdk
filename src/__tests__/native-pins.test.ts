@@ -59,8 +59,6 @@ describe('the versions this package names agree', () => {
  * `RNCAsyncStorage.podspec:30-35` calls it when it exists and falls back to
  * `React-Core` for older React Native, which is the shape this SDK needs
  * because it still supports 0.75.
- *
- * Bead: warplink-5ia2.
  */
 describe('the podspec asks React Native for its own dependencies', () => {
   const podspec = read('warplink-react-native.podspec');

@@ -5,6 +5,11 @@ export const ErrorCodes = {
   E_NOT_CONFIGURED: 'E_NOT_CONFIGURED',
   E_INVALID_API_KEY_FORMAT: 'E_INVALID_API_KEY_FORMAT',
   E_INVALID_API_KEY: 'E_INVALID_API_KEY',
+  /**
+   * The API key is valid but tied to a different app than the one making the
+   * request. Use the SDK key created for this app.
+   */
+  E_KEY_APP_MISMATCH: 'E_KEY_APP_MISMATCH',
   E_NETWORK_ERROR: 'E_NETWORK_ERROR',
   E_SERVER_ERROR: 'E_SERVER_ERROR',
   E_INVALID_URL: 'E_INVALID_URL',

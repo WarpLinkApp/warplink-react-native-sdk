@@ -41,7 +41,7 @@ import { settleEventLoop, waitFor } from '../../test-utils/wait-for';
 
 /**
  * A tap on a DIFFERENT link supersedes the one in flight, exactly as a re-tap
- * of the same link does (warplink-y2v9).
+ * of the same link does.
  *
  * Both native SDKs already work this way. Android's automatic path silences
  * any tap whose claim is no longer the newest, whatever its url
@@ -55,7 +55,7 @@ import { settleEventLoop, waitFor } from '../../test-utils/wait-for';
  * - Android: the bridge's native resolve cancels whatever resolve is in flight,
  *   whatever its url, so the older tap's answer is a cancellation, and the host
  *   was handed an E_NETWORK_ERROR for a network that never failed.
- * - iOS, before warplink-3f0f fixed its bridge to cancel the same way: nothing
+ * - An older iOS bridge that did not cancel: nothing
  *   was cancelled, so the older tap's answer was its link, and when it
  *   answered after the newer one the host navigated to the link the user
  *   tapped first.
@@ -141,7 +141,7 @@ function received(events: DeepLinkEvent[]): string[] {
   );
 }
 
-describe('a tap on a different link while one is in flight (warplink-y2v9)', () => {
+describe('a tap on a different link while one is in flight', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockIsWarpLinkUrl.mockImplementation(classifyLikeNative);
@@ -159,7 +159,6 @@ describe('a tap on a different link while one is in flight (warplink-y2v9)', () 
     }));
 
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       WarpLink = (require('../WarpLink') as typeof import('../WarpLink')).WarpLink;
     });
   });
@@ -195,8 +194,8 @@ describe('a tap on a different link while one is in flight (warplink-y2v9)', () 
   });
 
   /**
-   * How iOS behaved before warplink-3f0f, and still the general case this
-   * layer must not regress even now that both bridges cancel: whatever the
+   * How an older iOS bridge behaved, and still the general case this
+   * layer must not regress even though both bridges cancel: whatever the
    * native call does underneath, if the older tap's own answer still reaches
    * this layer after the newer one's, delivering it would navigate the host
    * back to the link the user tapped first.
@@ -282,7 +281,7 @@ describe('a tap on a different link while one is in flight (warplink-y2v9)', () 
    * A foreign url, an OAuth callback or a custom scheme, reaches the bridge
    * too, because both host hooks forward every url. Both natives refuse it
    * before it can claim anything, so it must never silence a real link that is
-   * still resolving, and since warplink-0csz this layer refuses it at the same
+   * still resolving, and this layer now refuses it at the same
    * point: it is classified before it can claim, so it never reaches the native
    * resolve at all.
    */
@@ -318,7 +317,7 @@ describe('a tap on a different link while one is in flight (warplink-y2v9)', () 
    *
    * This used to hold the foreign url's RESOLVE open, because its refusal was
    * the only way to learn what it was. Held open now is its classification,
-   * which is where the answer comes from (warplink-0csz).
+   * which is where the answer comes from.
    */
   it('delivers a link that answers before a later foreign url is classified', async () => {
     const events: DeepLinkEvent[] = [];
@@ -476,7 +475,7 @@ describe('a tap on a different link while one is in flight (warplink-y2v9)', () 
    * It no longer has to WAIT for that foreign url. This test used to hold the
    * refusal open and assert the launch link stayed undelivered until it came
    * back, because the refusal was the only way to learn the url was foreign.
-   * Since warplink-0csz a foreign url is classified before it can claim a tap,
+   * A foreign url is classified before it can claim a tap,
    * so there is no tap for the launch link to wait on, and the deferred check
    * is no longer held up by an unrelated url that was never a link. Both
    * natives are the same: neither ever waits on a url it refused.

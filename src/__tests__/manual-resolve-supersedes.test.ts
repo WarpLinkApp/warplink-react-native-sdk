@@ -46,16 +46,14 @@ import { SUPERSEDE_WAIT_CEILING_MS } from '../automatic/waits';
  * `handleDeepLink` through it. Before this fix, the manual call never claimed
  * a tap of its own, so the automatic tap it cancelled was never superseded,
  * and its cancellation reached `onLink` as an `E_NETWORK_ERROR` for a network
- * that never failed: the warplink-8jih symptom, reached through the manual
+ * that never failed: the same symptom, reached through the manual
  * API instead of a second automatic tap.
  *
  * The fix reuses the silent-claim mechanism `claimAutoTap(true)` added for
- * warplink-z07t: a manual resolve counts as a newer tap for supersession,
+ * a forced repeat: a manual resolve counts as a newer tap for supersession,
  * exactly like a forced repeat, but its own answer is never delivered to the
  * automatic sink. The manual call's own promise still settles from its own
  * native answer, unaffected by whether it superseded anything.
- *
- * Bead: warplink-17r7.
  */
 let WarpLink: typeof import('../WarpLink').WarpLink;
 
@@ -111,7 +109,7 @@ function received(events: DeepLinkEvent[]): string[] {
   );
 }
 
-describe('a manual resolve supersedes the automatic tap it cancels (warplink-17r7)', () => {
+describe('a manual resolve supersedes the automatic tap it cancels', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockIsWarpLinkUrl.mockImplementation(classifyLikeNative);
@@ -128,7 +126,6 @@ describe('a manual resolve supersedes the automatic tap it cancels (warplink-17r
     }));
 
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       WarpLink = (require('../WarpLink') as typeof import('../WarpLink')).WarpLink;
     });
   });
@@ -256,7 +253,7 @@ describe('a manual resolve supersedes the automatic tap it cancels (warplink-17r
  * one, used to leave that `await` unresolved forever, so the older tap's
  * delivery to `onLink` hung silently.
  *
- * This hazard predates warplink-17r7 (a stuck automatic or forced-repeat tap
+ * This hazard predates the supersede ceiling (a stuck automatic or forced-repeat tap
  * could already trigger it), but the fix above newly reaches it through the
  * public `handleDeepLink` / `getInitialDeepLink` API: nothing bounds how long
  * a host's own native call may take to answer, so a manual resolve that never
@@ -266,7 +263,7 @@ describe('a manual resolve supersedes the automatic tap it cancels (warplink-17r
  * still unsettled once the ceiling passes is treated as not-a-link for that
  * one decision, so the older tap delivers instead of hanging.
  */
-describe('a newer tap that never settles cannot block an older tap forever (warplink-17r7)', () => {
+describe('a newer tap that never settles cannot block an older tap forever', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockIsWarpLinkUrl.mockImplementation(classifyLikeNative);
@@ -283,7 +280,6 @@ describe('a newer tap that never settles cannot block an older tap forever (warp
     }));
 
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       WarpLink = (require('../WarpLink') as typeof import('../WarpLink')).WarpLink;
     });
   });
@@ -334,7 +330,7 @@ describe('a newer tap that never settles cannot block an older tap forever (warp
    * The symmetric automatic case: a newer WARM tap (URL_C) whose native
    * promise never answers must not hang an older automatic tap (URL_A)
    * either. No manual call involved; this is the pre-existing latent hazard
-   * the review flagged alongside warplink-17r7.
+   * a review flagged alongside the supersede ceiling.
    */
   it('delivers an older automatic tap once a newer automatic tap that never settles passes the ceiling', async () => {
     jest.useFakeTimers({ doNotFake: FAKE_CLOCK_ONLY });

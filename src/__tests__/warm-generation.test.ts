@@ -39,8 +39,7 @@ import { settleEventLoop, waitFor } from '../../test-utils/wait-for';
 
 /**
  * A warm tap still resolving when configure() runs again belongs to the
- * configuration it arrived under, and is never handed to the new one
- * (warplink-4uzm).
+ * configuration it arrived under, and is never handed to the new one.
  *
  * The cold and deferred paths already stay silent once their configure() is
  * no longer current (WL-S07, `currentSink(generation)`). The warm path had no
@@ -90,7 +89,7 @@ function received(events: DeepLinkEvent[]): string[] {
   );
 }
 
-describe('a warm tap still resolving across configure() (warplink-4uzm)', () => {
+describe('a warm tap still resolving across configure()', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockIsWarpLinkUrl.mockImplementation(classifyLikeNative);
@@ -107,7 +106,6 @@ describe('a warm tap still resolving across configure() (warplink-4uzm)', () => 
     }));
 
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       WarpLink = (require('../WarpLink') as typeof import('../WarpLink')).WarpLink;
     });
   });
@@ -178,7 +176,7 @@ describe('a warm tap still resolving across configure() (warplink-4uzm)', () => 
    * The guard must not overshoot the other way either. A link that answered
    * while its configure() was current belongs to that onLink, and a foreign url
    * arriving after it changes nothing about that: it supersedes nothing on
-   * either native, and since warplink-0csz nothing here either.
+   * either native, and nothing here either, since a foreign url is classified first.
    *
    * The foreign url used to be found out from the `E_INVALID_URL` its resolve
    * came back with, so this test held that resolve open across the second

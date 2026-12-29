@@ -25,8 +25,6 @@ import org.robolectric.RobolectricTestRunner
  * `getInitialURL()` answered null for the rest of the process. Warm start was
  * unaffected, because it arrives through `onNewIntent`, which is why the defect
  * survived every compile check and the whole Jest suite.
- *
- * Bead: warplink-15uj.
  */
 @RunWith(RobolectricTestRunner::class)
 class WarpLinkModuleInitialUrlTest {

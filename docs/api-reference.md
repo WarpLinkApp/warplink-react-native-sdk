@@ -743,6 +743,7 @@ const ErrorCodes = {
   E_NOT_CONFIGURED: 'E_NOT_CONFIGURED',
   E_INVALID_API_KEY_FORMAT: 'E_INVALID_API_KEY_FORMAT',
   E_INVALID_API_KEY: 'E_INVALID_API_KEY',
+  E_KEY_APP_MISMATCH: 'E_KEY_APP_MISMATCH',
   E_NETWORK_ERROR: 'E_NETWORK_ERROR',
   E_SERVER_ERROR: 'E_SERVER_ERROR',
   E_INVALID_URL: 'E_INVALID_URL',
@@ -757,6 +758,7 @@ const ErrorCodes = {
 | `E_NOT_CONFIGURED` | SDK not initialized: call `configure()` first. |
 | `E_INVALID_API_KEY_FORMAT` | Key doesn't match `wl_(live\|test)_[a-zA-Z0-9]{32}`. |
 | `E_INVALID_API_KEY` | Key rejected by server (revoked, incorrect, or an API key instead of an SDK key). |
+| `E_KEY_APP_MISMATCH` | The SDK key is valid but tied to a different app. Use the SDK key created for this app. |
 | `E_NETWORK_ERROR` | Network unreachable or request timed out. |
 | `E_SERVER_ERROR` | Server returned a 5xx error. |
 | `E_INVALID_URL` | URL is not a recognized WarpLink domain. |

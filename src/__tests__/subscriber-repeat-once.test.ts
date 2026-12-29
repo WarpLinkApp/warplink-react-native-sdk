@@ -45,8 +45,6 @@ import { settleEventLoop, waitFor } from '../../test-utils/wait-for';
  * tap as ineligible for onLink: whenever the first tap had already answered,
  * nothing superseded the repeat, and its answer reached onLink a second time
  * for one tap. WL-S03.
- *
- * Bead: warplink-z07t.
  */
 let WarpLink: typeof import('../WarpLink').WarpLink;
 
@@ -88,7 +86,7 @@ function received(events: DeepLinkEvent[]): string[] {
   );
 }
 
-describe('an explicit subscriber and a repeat inside the dedupe window (warplink-z07t)', () => {
+describe('an explicit subscriber and a repeat inside the dedupe window', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockIsWarpLinkUrl.mockImplementation(classifyLikeNative);
@@ -105,7 +103,6 @@ describe('an explicit subscriber and a repeat inside the dedupe window (warplink
     }));
 
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       WarpLink = (require('../WarpLink') as typeof import('../WarpLink')).WarpLink;
     });
   });
@@ -150,7 +147,7 @@ describe('an explicit subscriber and a repeat inside the dedupe window (warplink
 
   /**
    * The other order, already covered for the pure-automatic path by
-   * warplink-8jih (supersede.test.ts): with the first tap still in flight when
+   * supersede.test.ts: with the first tap still in flight when
    * the repeat is forced through, the repeat supersedes it and still has to
    * reach onLink once, never as the cancellation the supersede caused. The fix
    * for the bug above must not overshoot into silencing this case too.

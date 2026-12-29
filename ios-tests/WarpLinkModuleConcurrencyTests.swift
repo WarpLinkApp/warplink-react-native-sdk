@@ -15,8 +15,6 @@ import XCTest
 /// `ios/**/*.{h,m,mm,swift}` into the shipped pod and `package.json` ships the
 /// whole `ios` directory to npm, so a test placed there would compile into every
 /// customer's app.
-///
-/// Bead: warplink-nmyq.
 final class WarpLinkModuleConcurrencyTests: XCTestCase {
 
   private let iterations = 2_000
@@ -91,7 +89,7 @@ final class WarpLinkModuleConcurrencyTests: XCTestCase {
   }
 
   /// Reading and writing `hasListeners` from two queues is the third property in
-  /// the bead. A stale read sends the event into an emitter with no listeners,
+  /// the concurrency defect. A stale read sends the event into an emitter with no listeners,
   /// and the url is then not written to `pendingURL` either, so it is gone.
   func testListenerStateDoesNotRaceWithIncomingURLs() {
     let module = WarpLinkModule()

@@ -56,7 +56,6 @@ async function admitLaunchUrl(
  * still waits on arrivalsSettled/isSuperseded must not take the link away.
  * Taken after those waits it did, and nothing recovers that link: the launch
  * url is handed out once (iOS takePendingURL, Android InitialUrlBuffer.settle).
- * Bead: warplink-5q3f.
  *
  * Awaited in full, even while a newer tap is still resolving, because on React
  * Native the launch link is ordered, not raced (WL-S04): it is decided before

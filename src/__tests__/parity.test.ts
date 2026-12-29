@@ -43,8 +43,6 @@ import { classifyLikeNative } from '../../test-utils/classify-like-native';
  * while npm said 1.0.2. A host that cannot ask which native SDK it is running
  * cannot see that drift, which is the exact failure the 1.1.0 version guards
  * exist to prevent. The device pass had to read it from Kotlin instead.
- *
- * Beads: warplink-0o2j, warplink-kg89.
  */
 describe('native parity on the public object', () => {
   beforeEach(() => {

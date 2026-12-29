@@ -1982,8 +1982,8 @@ describe('opt-out auto-wiring via configure({ onLink })', () => {
   /**
    * WL-S09's contract is that a foreign warm-start url reaches the host as
    * nothing at all, rather than as an error. It used to reach the native module
-   * first and be dropped on the `E_INVALID_URL` that came back. Since
-   * warplink-0csz it is classified first and never resolved, which is what both
+   * first and be dropped on the `E_INVALID_URL` that came back. Now
+   * it is classified first and never resolved, which is what both
    * natives do (`AutoLinkHandler.dispatch` and `open()` both refuse a foreign
    * url before anything else). The host-visible outcome is unchanged, and the
    * dedupe window is no longer disturbed by a url that was never a link.

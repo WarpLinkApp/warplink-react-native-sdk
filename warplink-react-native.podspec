@@ -26,8 +26,6 @@ Pod::Spec.new do |s|
   #
   # Guarded, because this SDK still supports React Native 0.75, where the helper
   # may be absent. Same shape as @react-native-async-storage/async-storage.
-  #
-  # Bead: warplink-5ia2.
   if respond_to?(:install_modules_dependencies, true)
     install_modules_dependencies(s)
   else
@@ -39,7 +37,7 @@ Pod::Spec.new do |s|
   # Consumers must enable `use_frameworks! :linkage => :dynamic` in their Podfile.
   spm_dependency(s,
     url: "https://github.com/WarpLinkApp/warplink-ios-sdk.git",
-    requirement: { kind: "upToNextMajorVersion", minimumVersion: "1.4.1" },
+    requirement: { kind: "upToNextMajorVersion", minimumVersion: "1.5.0" },
     products: ["WarpLink"]
   )
 

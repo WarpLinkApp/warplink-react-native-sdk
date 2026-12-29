@@ -8,6 +8,7 @@ import type {
 const MATCH_METHODS: readonly MatchMethod[] = [
   'install_token',
   'android_referrer',
+  'referrer',
   'device_id',
   'link_open',
   'probabilistic',
@@ -26,12 +27,8 @@ function pick<T extends string>(
   return allowed.find((candidate) => candidate === value) ?? null;
 }
 
-/**
- * The server names the install referrer match `referrer`, and rows from before
- * that name carry `android_referrer`. Both read as `android_referrer`.
- */
 export const deserializeMatchMethod = (value: unknown): MatchMethod | null =>
-  pick(MATCH_METHODS, value === 'referrer' ? 'android_referrer' : value);
+  pick(MATCH_METHODS, value);
 
 export const deserializeReplayState = (value: unknown): ReplayState | null =>
   pick(REPLAY_STATES, value);

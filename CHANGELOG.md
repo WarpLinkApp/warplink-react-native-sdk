@@ -6,6 +6,35 @@ file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [1.5.0] - 2026-12-29
+
+### Added
+
+- **`E_KEY_APP_MISMATCH`.** A `403` with the code `KEY_APP_MISMATCH` now has its
+  own error code. Before, it surfaced as `E_INVALID_API_KEY`, which sent you to
+  check a key that was valid. The SDK key is tied to a different app: use the
+  SDK key created for this app. It applies to the deferred check, a pasted
+  invitation and a referral claim. A `403` with any other code, and every `401`,
+  still surfaces as `E_INVALID_API_KEY`. Add the new code to any `switch` over
+  `ErrorCodes`.
+
+### Changed
+
+- On Android, the React Native SDK uses WarpLink 1.5.0 to send up to
+  16,384 characters of the Google Play install referrer. This keeps long,
+  encoded campaign details intact for attribution.
+- `MatchMethod` has a new value, `'referrer'`. A match that the server stored
+  as `referrer` (a plain link ID from the Play install referrer) no longer
+  reads as `'android_referrer'`, which now means an invitation token only.
+
+### Fixed
+
+- On Android, attribution requests now report `react-native` as their
+  `sdk_platform`, like iOS. They reported `android` or nothing, so React Native
+  apps could not be told apart from native Android apps.
+
 ## [1.4.1] - 2026-11-22
 
 ### Changed

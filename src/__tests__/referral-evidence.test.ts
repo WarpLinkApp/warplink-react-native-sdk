@@ -111,6 +111,7 @@ describe('additive evidence fields', () => {
   it.each([
     ['install_token', 'exact'],
     ['android_referrer', 'exact'],
+    ['referrer', 'legacy_link'],
     ['device_id', 'exact'],
     ['probabilistic', 'estimated'],
   ])('WL-S46 a %s match keeps its own class %s', async (method, cls) => {
@@ -123,16 +124,16 @@ describe('additive evidence fields', () => {
     expect(link).toMatchObject({ matchMethod: method, evidenceClass: cls });
   });
 
-  it('WL-S46 the server name referrer reads as android_referrer', async () => {
+  it('WL-S46 referrer and android_referrer read as different methods', async () => {
     mockHandleDeepLink.mockResolvedValue(
-      nativeMatch({ matchMethod: 'referrer', evidenceClass: 'exact' })
+      nativeMatch({ matchMethod: 'referrer', evidenceClass: 'legacy_link' })
     );
 
     const link = await WarpLink.handleDeepLink(URL);
 
     expect(link).toMatchObject({
-      matchMethod: 'android_referrer',
-      evidenceClass: 'exact',
+      matchMethod: 'referrer',
+      evidenceClass: 'legacy_link',
     });
   });
 

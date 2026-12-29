@@ -20,11 +20,9 @@ import org.robolectric.RobolectricTestRunner
  * manifest, and what `/sdk/validate` returned, and only the native SDK holds
  * all three. Before this method the TypeScript automatic path could learn a url
  * was foreign only by resolving it and reading `E_INVALID_URL` off the
- * rejection, which arrives after it has already stamped its dedupe window
- * (warplink-0csz). This asks the native SDK the same question the native
+ * rejection, which arrives after it has already stamped its dedupe window.
+ * This asks the native SDK the same question the native
  * automatic path asks itself, at the same point.
- *
- * Bead: warplink-0csz.
  */
 @RunWith(RobolectricTestRunner::class)
 class WarpLinkModuleIsWarpLinkUrlTest {

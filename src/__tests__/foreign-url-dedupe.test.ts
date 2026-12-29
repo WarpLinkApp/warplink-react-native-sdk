@@ -39,7 +39,7 @@ import { FAKE_CLOCK_ONLY, settleEventLoop, waitFor } from '../../test-utils/wait
 import { CLASSIFY_CEILING_MS } from '../automatic/waits';
 
 /**
- * A foreign url must not stamp the dedupe window (warplink-0csz).
+ * A foreign url must not stamp the dedupe window.
  *
  * `shouldAutoDispatch` used to stamp `(lastAutoUrl, lastAutoAt)` the instant ANY
  * url arrived, before anything had said whether it was a WarpLink link or a
@@ -64,8 +64,6 @@ import { CLASSIFY_CEILING_MS } from '../automatic/waits';
  * An earlier attempt stamped at arrival and tried to restore the previous stamp
  * once `E_INVALID_URL` came back. Scenarios (b) and (e) below are the two it
  * could not satisfy, and are why the classification has to come first.
- *
- * Bead: warplink-0csz.
  */
 let WarpLink: typeof import('../WarpLink').WarpLink;
 
@@ -120,7 +118,7 @@ function resolvesOf(url: string): number {
     .length;
 }
 
-describe('a foreign url does not stamp the dedupe window (warplink-0csz)', () => {
+describe('a foreign url does not stamp the dedupe window', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockConfigure.mockResolvedValue(undefined);
@@ -137,7 +135,6 @@ describe('a foreign url does not stamp the dedupe window (warplink-0csz)', () =>
     }));
 
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       WarpLink = (require('../WarpLink') as typeof import('../WarpLink')).WarpLink;
     });
   });
@@ -148,7 +145,7 @@ describe('a foreign url does not stamp the dedupe window (warplink-0csz)', () =>
     jest.restoreAllMocks();
   });
 
-  /** (a) The bead's own repro: A, a foreign url, then A again inside the window. */
+  /** (a) The original repro: A, a foreign url, then A again inside the window. */
   it('resolves A once when a foreign url arrives between two taps of A 500ms apart', async () => {
     const events: DeepLinkEvent[] = [];
     const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1000);
@@ -187,7 +184,7 @@ describe('a foreign url does not stamp the dedupe window (warplink-0csz)', () =>
    * A is still resolving when the foreign url arrives, and A is tapped again
    * before that foreign url has been classified. Stamping at arrival put the
    * foreign url in the window at exactly that moment, so the second A read as
-   * fresh and resolved again: the bead's exact bug, one tap billed twice. No
+   * fresh and resolved again: the exact bug, one tap billed twice. No
    * later restore can undo it, because the damage is done while the foreign url
    * still owns the window.
    */
@@ -427,7 +424,7 @@ describe('a foreign url does not stamp the dedupe window (warplink-0csz)', () =>
   });
 
   /**
-   * (g) A failed resolve clears the stamp (warplink-l2vc), and a foreign url
+   * (g) A failed resolve clears the stamp, and a foreign url
    * afterwards must not put anything in its place. The user's own re-tap has to
    * reach the native module.
    */
@@ -532,7 +529,7 @@ describe('a foreign url does not stamp the dedupe window (warplink-0csz)', () =>
   });
 
   /**
-   * (i) The manual API keeps Task 3's contract (warplink-17r7): a manual
+   * (i) The manual API keeps Task 3's contract: a manual
    * resolve claims a silent tap to supersede the automatic tap its native call
    * cancels. A FOREIGN manual url cancels nothing on either platform, so it
    * claims nothing, and the automatic tap in flight still delivers its link.
@@ -579,7 +576,7 @@ describe('a foreign url does not stamp the dedupe window (warplink-0csz)', () =>
    * read here, so a slow answer moved the comparison AND the new stamp later.
    * A duplicate that arrived 300 ms after the first, classified 1600 ms after
    * arriving, then measured 1900 ms against the window and resolved a second
-   * time: the same double billing warplink-0csz is about, reached by the clock
+   * time: the same double billing a foreign url causes, reached by the clock
    * instead of by a foreign url.
    */
   it('does not let a slow classification turn a duplicate into a fresh navigation', async () => {
@@ -640,7 +637,7 @@ describe('a foreign url does not stamp the dedupe window (warplink-0csz)', () =>
  * launch link, and held `configure()`, was not a proportionate price for a
  * question nothing can answer slowly.
  */
-describe('an unanswered link check cannot wedge the arrival queue (warplink-0csz)', () => {
+describe('an unanswered link check cannot wedge the arrival queue', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockIsAttributionComplete.mockResolvedValue(true);
@@ -655,7 +652,6 @@ describe('an unanswered link check cannot wedge the arrival queue (warplink-0csz
     }));
 
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       WarpLink = (require('../WarpLink') as typeof import('../WarpLink')).WarpLink;
     });
   });

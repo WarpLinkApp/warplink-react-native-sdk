@@ -5,6 +5,7 @@
 export type MatchMethod =
   | 'install_token'
   | 'android_referrer'
+  | 'referrer'
   | 'device_id'
   | 'link_open'
   | 'probabilistic';

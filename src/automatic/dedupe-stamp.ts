@@ -18,7 +18,7 @@ let lastAutoTap: number | null = null;
  *
  * Only ever called for a url the native module has already classified as a
  * WarpLink link. A foreign url must never reach this function, because the
- * stamp it would leave is the whole of warplink-0csz: both natives refuse a
+ * stamp it would leave is the whole defect: both natives refuse a
  * foreign url before their own claim, so their window still holds the last
  * real link.
  *

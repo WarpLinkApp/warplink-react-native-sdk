@@ -60,7 +60,7 @@ async function admitWarmArrival(arrival: Arrival): Promise<void> {
     // a domain this org does not own. It does not stamp the dedupe window,
     // does not claim a tap, supersedes nothing, and never reaches the
     // automatic sink, which is what both natives do by refusing it before their
-    // own claim (warplink-0csz).
+    // own claim.
     //
     // Explicit onDeepLink() subscribers asked for every event and still get
     // this one, unchanged: the native module's own refusal, resolved for them
@@ -88,9 +88,9 @@ async function admitWarmArrival(arrival: Arrival): Promise<void> {
   // the tap that owns the current dedupe stamp is still resolving. Still in
   // flight, this repeat is standing in for the delivery that tap would have
   // made once superseded, and has to reach onLink the same as any other
-  // superseding tap (warplink-8jih). Already answered, onLink already has this
+  // superseding tap. Already answered, onLink already has this
   // navigation's answer, and delivering the repeat's own too would be the
-  // second delivery WL-S03 forbids (warplink-z07t).
+  // second delivery WL-S03 forbids.
   const owner = stampOwner();
   const silent = !fresh && owner !== null && !isSettling(owner);
   const tap = claimAutoTap(silent);

@@ -28,6 +28,7 @@ extension WarpLinkModule {
     case .notConfigured: return "E_NOT_CONFIGURED"
     case .invalidApiKeyFormat: return "E_INVALID_API_KEY_FORMAT"
     case .invalidApiKey: return "E_INVALID_API_KEY"
+    case .keyAppMismatch: return "E_KEY_APP_MISMATCH"
     case .networkError: return "E_NETWORK_ERROR"
     case .serverError: return "E_SERVER_ERROR"
     case .invalidURL: return "E_INVALID_URL"

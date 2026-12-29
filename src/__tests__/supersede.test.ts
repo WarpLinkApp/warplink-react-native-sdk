@@ -71,7 +71,7 @@ function cancellation(message: string): Error & { code: string } {
   return error;
 }
 
-describe('a superseded tap (warplink-8jih)', () => {
+describe('a superseded tap', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockIsWarpLinkUrl.mockImplementation(classifyLikeNative);
@@ -88,7 +88,6 @@ describe('a superseded tap (warplink-8jih)', () => {
     }));
 
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       WarpLink = (require('../WarpLink') as typeof import('../WarpLink')).WarpLink;
     });
   });

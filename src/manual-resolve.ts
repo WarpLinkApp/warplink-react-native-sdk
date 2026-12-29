@@ -10,11 +10,11 @@ import { claimAutoTap } from './automatic/tap-ledger';
  * A manual resolve reaches the same native module as the automatic path, so
  * on Android it cancels whatever automatic tap is in flight
  * (`LinkResolver.resolveDeepLink`). Claiming a silent tap first
- * (`claimAutoTap(true)`, the mechanism warplink-z07t added for a forced
- * repeat) makes this call count as a newer tap for supersession without
+ * (`claimAutoTap(true)`, the mechanism a forced
+ * repeat uses) makes this call count as a newer tap for supersession without
  * ever handing its own answer to the automatic sink: the cancellation it
  * causes is swallowed as a superseded tap instead of reaching `onLink` as a
- * spurious `E_NETWORK_ERROR` (warplink-17r7). This call's own promise still
+ * spurious `E_NETWORK_ERROR`. This call's own promise still
  * settles from its own native answer, unaffected by whether it superseded
  * anything.
  *
@@ -23,7 +23,7 @@ import { claimAutoTap } from './automatic/tap-ledger';
  * `isWarpLinkURL` before `supersedeInFlightTap`), and it cancels nothing on
  * either platform, so a silent tap for one would silence an automatic tap
  * that is still the host's. The native resolve runs either way and still
- * rejects a foreign url with its own `E_INVALID_URL` (warplink-0csz).
+ * rejects a foreign url with its own `E_INVALID_URL`.
  */
 export async function handleDeepLink(url: string): Promise<WarpLinkDeepLink | null> {
   const resolved = (await classifyUrl(url))
@@ -41,7 +41,7 @@ export async function getInitialDeepLink(): Promise<WarpLinkDeepLink | null> {
     if (url == null) {
       return null;
     }
-    // Goes through handleDeepLink's silent-claim supersession (warplink-17r7)
+    // Goes through handleDeepLink's silent-claim supersession
     // rather than a second copy of it.
     return await handleDeepLink(url);
   } catch (error) {

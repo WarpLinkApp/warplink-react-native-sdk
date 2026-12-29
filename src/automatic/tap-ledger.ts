@@ -24,7 +24,7 @@ let latestAutoTap = 0;
  * never reaches their claim at all.
  *
  * It stays at answer time because two React Native layer contracts are written
- * against the wait that produces: the warplink-17r7 ceiling tests, where a newer
+ * against the wait that produces: the ceiling tests, where a newer
  * tap that never settles must not hang an older tap's delivery for ever, and
  * WL-S04's ordering, where the launch link is decided once a newer warm link
  * ANSWERS and the deferred check follows.
@@ -52,7 +52,7 @@ const TAP_MEMORY = 100;
  * dedupe window would have delivered it. That native call cancels the older
  * WarpLink request still in flight on both platforms, and the cancellation
  * comes back here as a rejected promise (Android's bridge always has; iOS's does
- * as of warplink-3f0f). Either way the older answer is no longer the host's once
+ * too). Either way the older answer is no longer the host's once
  * the newer arrival turns out to be a link. A foreign url cancels nothing.
  *
  * Claimed BEFORE the resolve, deliberately, so a superseded tap's failure cannot
@@ -61,7 +61,7 @@ const TAP_MEMORY = 100;
  * `silent` marks a tap that must never be delivered to the automatic sink,
  * whatever its own resolve turns out to be: it still supersedes an older tap it
  * cancels, but its answer belongs elsewhere. A repeat forced through only for an
- * explicit onDeepLink() subscriber is one (warplink-z07t), and so is a manual
+ * explicit onDeepLink() subscriber is one, and so is a manual
  * resolve, which claims purely to supersede.
  */
 export function claimAutoTap(silent = false): number {
@@ -139,7 +139,7 @@ function supersededNow(tap: number, cutoff: number): boolean | undefined {
  * Both native SDKs silence any tap that is no longer the newest (Android
  * `AutoLinkHandler`, iOS `open()`), and WL-S27 says a superseded tap never
  * reaches the host. Kept as this layer's own guard rather than retired now that
- * both bridges cancel: an installed native SDK older than warplink-3f0f still
+ * both bridges cancel: an installed native SDK that predates iOS cancellation still
  * delivers the older link itself, and when it answers after the newer one the
  * host would navigate back to the link the user tapped first.
  *
@@ -156,7 +156,7 @@ function supersededNow(tap: number, cutoff: number): boolean | undefined {
  * Every tap in the range settles, because resolveOnce turns every failure into
  * an event, EXCEPT one whose own native promise never answers at all:
  * settledWithin bounds that case, and a tap still pending past the ceiling reads
- * as not-a-link, never as superseding. Bead: warplink-y2v9.
+ * as not-a-link, never as superseding.
  */
 export async function isSuperseded(
   tap: number,

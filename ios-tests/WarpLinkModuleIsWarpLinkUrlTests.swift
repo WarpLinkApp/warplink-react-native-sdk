@@ -11,14 +11,12 @@ import XCTest
 /// returned, and only the native SDK holds all three. Before this method the
 /// TypeScript automatic path could learn a url was foreign only by resolving it
 /// and reading `E_INVALID_URL` off the rejection, which arrives after it has
-/// already stamped its dedupe window (warplink-0csz). This asks the native SDK
+/// already stamped its dedupe window. This asks the native SDK
 /// the same question `WarpLink.open(_:)` asks itself, at the same point.
 ///
 /// These tests live OUTSIDE `ios/`, like the concurrency tests beside them: the
 /// podspec globs `ios/**/*.{h,m,mm,swift}` into the shipped pod, so a test
 /// placed there would compile into every customer's app.
-///
-/// Bead: warplink-0csz.
 final class WarpLinkModuleIsWarpLinkUrlTests: XCTestCase {
 
   /// The answer for `url`, or nil if the bridge rejected instead of answering.

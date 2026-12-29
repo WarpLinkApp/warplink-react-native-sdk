@@ -39,7 +39,7 @@ import { settleEventLoop, waitFor } from '../../test-utils/wait-for';
 
 /**
  * A re-tap of the same url inside the dedupe window, after the FIRST tap's
- * resolve failed, must reach the native module (warplink-l2vc).
+ * resolve failed, must reach the native module.
  *
  * shouldAutoDispatch stamps (lastAutoUrl, lastAutoAt) the instant a url
  * arrives and, before this fix, never let go of the stamp when the resolve
@@ -54,8 +54,6 @@ import { settleEventLoop, waitFor } from '../../test-utils/wait-for';
  * - iOS `releaseDuplicateClaim` (`WarpLink+Supersede.swift`) drops the claim
  *   after a failed resolve, called from `WarpLink+Resolve.swift` only while
  *   the failing tap still owns it.
- *
- * Bead: warplink-l2vc.
  */
 let WarpLink: typeof import('../WarpLink').WarpLink;
 
@@ -100,7 +98,7 @@ function received(events: DeepLinkEvent[]): string[] {
   );
 }
 
-describe('a re-tap after a failed resolve (warplink-l2vc)', () => {
+describe('a re-tap after a failed resolve', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockIsWarpLinkUrl.mockImplementation(classifyLikeNative);
@@ -117,7 +115,6 @@ describe('a re-tap after a failed resolve (warplink-l2vc)', () => {
     }));
 
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       WarpLink = (require('../WarpLink') as typeof import('../WarpLink')).WarpLink;
     });
   });
@@ -180,7 +177,7 @@ describe('a re-tap after a failed resolve (warplink-l2vc)', () => {
   });
 
   /**
-   * The foreign-url case this file used to own, rewritten for warplink-0csz.
+   * The foreign-url case this file used to own, rewritten now that a foreign url is classified first.
    *
    * `E_INVALID_URL` was the native module refusing a FOREIGN url, and this file
    * asserted the stamp such a url left behind was kept, so a repeat of the same

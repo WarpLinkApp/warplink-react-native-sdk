@@ -34,8 +34,7 @@ import { ErrorCodes, type DeepLinkEvent } from '../types';
 import { settleEventLoop, waitFor } from '../../test-utils/wait-for';
 
 /**
- * A launch link belongs to the configure() its answer arrived under
- * (warplink-5q3f).
+ * A launch link belongs to the configure() its answer arrived under.
  *
  * Since #314 the launch link waits, before it is delivered, for any newer tap
  * still resolving, because only that tap's answer says whether it was a link
@@ -125,7 +124,7 @@ function received(events: DeepLinkEvent[]): string[] {
   );
 }
 
-describe('a launch link across a second configure() (warplink-5q3f)', () => {
+describe('a launch link across a second configure()', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockConfigure.mockResolvedValue(undefined);
@@ -141,7 +140,6 @@ describe('a launch link across a second configure() (warplink-5q3f)', () => {
     }));
 
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       WarpLink = (require('../WarpLink') as typeof import('../WarpLink')).WarpLink;
     });
   });

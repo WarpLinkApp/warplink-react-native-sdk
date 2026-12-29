@@ -2,8 +2,8 @@
  * What the native `isWarpLinkUrl` answers for the urls these suites use.
  *
  * The TypeScript layer asks the native module whether an arriving url is a
- * WarpLink link before it stamps the dedupe window or claims a tap
- * (warplink-0csz). Every suite therefore needs an answer for that call, and a
+ * WarpLink link before it stamps the dedupe window or claims a tap.
+ * Every suite therefore needs an answer for that call, and a
  * suite that leaves it unset would classify every link as foreign and go
  * quietly green while delivering nothing.
  *

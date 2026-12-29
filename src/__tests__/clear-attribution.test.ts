@@ -63,7 +63,6 @@ describe('clearAttribution', () => {
     mockCheckDeferredDeepLink.mockResolvedValue(null);
     mockGetInitialURL.mockResolvedValue(null);
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       WarpLink = (require('../WarpLink') as typeof import('../WarpLink')).WarpLink;
     });
   });

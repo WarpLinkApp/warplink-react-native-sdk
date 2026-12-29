@@ -25,8 +25,6 @@ import com.facebook.react.bridge.ReactApplicationContext
  * Exactly one delivery per launch. A warm-start event claims the link instead,
  * because that url belongs to the event, and any promise parked at that moment
  * is answered null rather than left hanging.
- *
- * Bead: warplink-15uj.
  */
 internal class InitialUrlBuffer(
     private val context: ReactApplicationContext,
