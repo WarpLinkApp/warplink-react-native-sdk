@@ -13,6 +13,8 @@ import { subscribeUrlHandler } from './automatic/native-subscription';
 import { getInitialDeepLink, handleDeepLink } from './manual-resolve';
 import { readDeferredCheckStatus, type DeferredCheckStatus } from './status/deferred-status';
 import { tetherApi } from './tether/tether-api';
+import { signupApi } from './conversion/signup-api';
+import { trialApi } from './conversion/trial-api';
 
 export const WarpLink = {
   /**
@@ -77,23 +79,27 @@ export const WarpLink = {
    * as a credential: authenticate and authorize separately.
    *
    * @returns Deferred deep link or `null`.
-   * @throws {WarpLinkError} `E_NOT_CONFIGURED` — SDK not initialized.
-   * @throws {WarpLinkError} `E_NETWORK_ERROR` — Attribution API unreachable.
-   * @throws {WarpLinkError} `E_SERVER_ERROR` — 5xx from attribution API.
-   * @throws {WarpLinkError} `E_DECODING_ERROR` — Malformed API response.
+   * @throws {WarpLinkError} `E_NOT_CONFIGURED`: SDK not initialized.
+   * @throws {WarpLinkError} `E_NETWORK_ERROR`: Attribution API unreachable.
+   * @throws {WarpLinkError} `E_SERVER_ERROR`: The server refused or failed
+   *   the request, for example a 5xx or a rate limit.
+   * @throws {WarpLinkError} `E_INVALID_API_KEY`: Key rejected by the server.
+   * @throws {WarpLinkError} `E_KEY_APP_MISMATCH`: Key of a different app.
+   * @throws {WarpLinkError} `E_DECODING_ERROR`: Malformed API response.
    */
   checkDeferredDeepLink(): Promise<WarpLinkDeepLink | null> {
     return attribution.checkDeferredDeepLink();
   },
 
   /**
-   * Returns install attribution for the current install. A genuine no-match
-   * returns `null`; a malformed native payload throws `E_DECODING_ERROR`.
+   * Returns install attribution for the current install, read from the device.
+   * It sends no request. `null` means there is none yet: no link matched, or
+   * the first-launch check has not finished. `getDeferredCheckStatus()` tells
+   * the two apart. A malformed native payload throws `E_DECODING_ERROR`.
    *
-   * @returns Attribution data, or `null` when there is no match.
-   * @throws {WarpLinkError} `E_NOT_CONFIGURED` — SDK not initialized.
-   * @throws {WarpLinkError} `E_DECODING_ERROR` — Malformed native payload.
-   * @throws {WarpLinkError} `E_NETWORK_ERROR` / `E_SERVER_ERROR` — API failure.
+   * @returns Attribution data, or `null` when there is none.
+   * @throws {WarpLinkError} `E_NOT_CONFIGURED`: SDK not initialized.
+   * @throws {WarpLinkError} `E_DECODING_ERROR`: Malformed native payload.
    */
   getAttributionResult(): Promise<AttributionResult | null> {
     return attribution.getAttributionResult();
@@ -132,7 +138,7 @@ export const WarpLink = {
    * `waiting` carries `retryAt`, in epoch milliseconds. A `wl_test_` key never
    * reports `waiting`, `skippedOldInstall` or `stopped`.
    *
-   * @throws {WarpLinkError} `E_DECODING_ERROR` — Malformed native payload.
+   * @throws {WarpLinkError} `E_DECODING_ERROR`: Malformed native payload.
    */
   getDeferredCheckStatus(): Promise<DeferredCheckStatus> {
     return readDeferredCheckStatus();
@@ -157,6 +163,9 @@ export const WarpLink = {
   },
 
   ...referralApi,
+
+  ...signupApi,
+  ...trialApi,
 
   ...tetherApi,
 

@@ -1,3 +1,4 @@
+import { afterCheckRequested } from '../automatic/check-handoff';
 import NativeWarpLink from '../NativeWarpLink';
 import { deserializeDeepLink } from '../deserialize';
 import { mapNativeError } from '../native-error';
@@ -40,6 +41,7 @@ export async function claimReferral(
       'installerId must be 1 to 128 characters'
     );
   }
+  await afterCheckRequested();
   try {
     return deserializeClaimResult(
       await NativeWarpLink.claimReferral(installerId)

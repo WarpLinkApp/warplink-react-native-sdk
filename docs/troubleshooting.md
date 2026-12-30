@@ -113,14 +113,14 @@ Integration Guide.
 
 ### Check Associated Domains entitlement
 
-Verify `applinks:aplnk.to` is added in your Xcode target under **Signing & Capabilities > Associated Domains**.
+Verify `applinks:yourapp.aplnk.to` (your app's link address, shown in the dashboard) is added in your Xcode target under **Signing & Capabilities > Associated Domains**. Apps made before app addresses also list `applinks:aplnk.to`.
 
 ### AASA not configured
 
 Your iOS app must be registered in the WarpLink dashboard (**Apps**) with the correct bundle ID and team ID. Verify the AASA file:
 
 ```bash
-curl -s https://aplnk.to/.well-known/apple-app-site-association | python3 -m json.tool
+curl -s https://yourapp.aplnk.to/.well-known/apple-app-site-association | python3 -m json.tool
 ```
 
 Look for your bundle ID and team ID in the `applinks.details` array.
@@ -135,9 +135,9 @@ Verify that the **Associated Domains** capability is enabled for your App ID in 
 
 ### Domain mismatch
 
-The SDK recognizes `aplnk.to` plus your org's verified custom domains, which it fetches when the SDK is configured and caches for offline launches. A URL on a host that isn't in that set returns `E_INVALID_URL`. If you're testing a custom domain, confirm it is verified and live in the dashboard, and that the custom domain is also listed in your **Associated Domains** entitlement (`applinks:go.yourbrand.com`), or iOS won't open your app for it in the first place.
+The SDK recognizes `aplnk.to`, your app's `yourapp.aplnk.to` subdomain and your verified custom domains. It fetches your own hosts when the SDK is configured and caches them for offline launches. A URL on a host that isn't in that set returns `E_INVALID_URL`. If you're testing a custom domain, confirm it is verified and live in the dashboard, and that the custom domain is also listed in your **Associated Domains** entitlement (`applinks:go.yourbrand.com`), or iOS won't open your app for it in the first place.
 
-If it only fails on the first launch after install, or with no network, the fetch had not completed when the link arrived. Declare the domain locally and it is recognized immediately: `linkDomains: ['go.yourbrand.com']` in `configure()`, a `WarpLinkDomains` array in `Info.plist`, or an `app.warplink.DOMAINS` manifest entry on Android. See [Custom link domains](api-reference.md#custom-link-domains).
+If it only fails on the first launch after install, or with no network, the fetch had not completed when the link arrived. Declare your hosts locally and they are recognized immediately: `linkDomains: ['yourapp.aplnk.to', 'go.yourbrand.com']` in `configure()`, a `WarpLinkDomains` array in `Info.plist`, or an `app.warplink.DOMAINS` manifest entry on Android. See [Custom link domains](api-reference.md#custom-link-domains).
 
 ---
 
@@ -158,7 +158,7 @@ app via `onNewIntent`, so the SDK never sees the warm-start URL. See
 Verify the Digital Asset Links file is served correctly:
 
 ```bash
-curl -s https://aplnk.to/.well-known/assetlinks.json | python3 -m json.tool
+curl -s https://yourapp.aplnk.to/.well-known/assetlinks.json | python3 -m json.tool
 ```
 
 Look for your package name and SHA256 fingerprint.
@@ -220,11 +220,11 @@ WarpLink.configure({
 
 ### Invalid URL format
 
-`handleDeepLink()` expects a full URL string (e.g., `https://aplnk.to/abc123`). Passing a malformed string will throw `E_INVALID_URL`.
+`handleDeepLink()` expects a full URL string (e.g., `https://yourapp.aplnk.to/abc123`). Passing a malformed string will throw `E_INVALID_URL`.
 
 ### Link not found
 
-The link may have been deleted or deactivated. Verify it exists in the WarpLink dashboard.
+The link may have been deleted or turned off (`E_LINK_NOT_FOUND`). An expired link fails with `E_SERVER_ERROR` (HTTP 410). Check the link in the WarpLink dashboard.
 
 ---
 
@@ -236,7 +236,7 @@ The link may have been deleted or deactivated. Verify it exists in the WarpLink 
 
 Install attribution requires an **SDK key**. An API key cannot record installs, whatever scopes it holds, so the attribution request is rejected and no match comes back. Deep links keep resolving normally, which is what makes this one hard to spot.
 
-Create an SDK key at **API Keys** > **SDK key** in the dashboard and pass it to `WarpLink.configure()`. Both credentials use the `wl_live_` prefix followed by 32 alphanumeric characters, so check the key type in the dashboard rather than reading the string.
+Create an SDK key at **Keys** > **SDK keys** > **Create SDK key** in the dashboard and pass it to `WarpLink.configure()`. Both credentials use the `wl_live_` prefix followed by 32 alphanumeric characters, so check the key type in the dashboard rather than reading the string.
 
 ### Match window expired
 

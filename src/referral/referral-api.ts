@@ -24,10 +24,15 @@ export const referralApi = {
   /**
    * Claims the referral behind this install for the person who just signed up.
    *
+   * `signedUp` makes the same call under a clearer name. Use one of the two.
+   *
    * `installerId` is your own stable id for that person, 1 to 128 characters,
    * dedicated to WarpLink: never a primary key, an email or other personal
    * data. Calling again with the same id is safe. Status `none` is an answer,
    * not an error.
+   *
+   * A call made while the first-launch check is still open waits for it, up to
+   * 30 seconds, so do not block your next screen on the answer.
    *
    * @throws {WarpLinkError} `E_SERVER_ERROR` for an empty or too long id, or a
    *   server failure; `E_NETWORK_ERROR`, `E_INVALID_API_KEY` and

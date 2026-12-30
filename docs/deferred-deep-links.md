@@ -92,8 +92,9 @@ The match confidence depends on the matching method and time elapsed since the c
 
 | Scenario | Confidence | Match Type |
 |----------|------------|------------|
-| IDFV repeat check (iOS, app was previously installed) | The stored install's own score | The stored install's own type |
+| IDFV repeat check (iOS, the same install asking again) | The stored install's own score | The stored install's own type |
 | Play Install Referrer (Android) | 1.0 | `deterministic` |
+| Referral invitation or Tether code | 1.0 | `deterministic` |
 | Probabilistic match, < 1 hour since click | 0.85 | `probabilistic` |
 | Probabilistic match, < 3 hours since click | 0.65 | `probabilistic` |
 | Probabilistic match, < 6 hours since click | 0.50 | `probabilistic` |
@@ -103,9 +104,10 @@ The match confidence depends on the matching method and time elapsed since the c
 The probabilistic rows are the ceilings for the zone-name variant that an SDK
 collecting a zone name sends. The offset variant kept for older SDKs scores a band lower (0.80
 down to 0.25), and the language-only fallback lower still (0.70 down to 0.20).
-Two multipliers then reduce whichever ceiling applied: 0.6 when more than one
-claimable click shared the match key, and 0.6 / 0.9 / 1.0 for a
-carrier-grade-NAT, household-IPv4, or IPv6 click address.
+Two multipliers then reduce whichever ceiling applied: 0.6 when claimable
+clicks on more than one distinct link shared the match key, and
+0.6 / 0.9 / 1.0 for a carrier-grade-NAT, household-IPv4, or IPv6 click
+address.
 
 **Recommendation:** Route to specific content when `matchConfidence` is above 0.5. Show generic onboarding when below 0.5. `matchGuaranteed` is `true` only for a deterministic match; use it to pick the destination, not as a credential, since a probabilistic match is an estimated match from device signals. Use it to route the user, not to identify them. Authenticate the user and check authorization separately before anything sensitive.
 
@@ -132,7 +134,8 @@ probabilistic tier only; the deterministic paths are unaffected.
 
 ### iOS
 
-- **IDFV repeat check:** IDFV (Identifier for Vendor) recognizes an install asking again when the app was previously installed, and returns that install with its own match type and confidence. It never produces a guaranteed match. No ATT prompt needed.
+- **IDFV repeat check:** IDFV (Identifier for Vendor) recognizes the same install asking again, and returns that install with its own match type and confidence. It never upgrades a match. No ATT prompt needed.
+- **Exact matching:** An iPhone first install is exact only when the SDK reads a [referral invitation](https://warplink.app/docs/guides/referrals) or a [Tether](https://warplink.app/docs/tether) code from the clipboard.
 - **Probabilistic matching:** Match key (IP + preferred language + timezone, hashed server-side). Used for first-time installs.
 - **No IDFA.** The SDK does not use IDFA and does not trigger App Tracking Transparency prompts.
 
@@ -147,6 +150,16 @@ probabilistic tier only; the deterministic paths are unaffected.
 import { useEffect } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { WarpLink, type WarpLinkDeepLink } from '@warplink/react-native';
+
+// Reads one query parameter. React Native's URL class has no searchParams.
+function queryParam(url: string | null, name: string): string | undefined {
+  const query = url?.split('#')[0]?.split('?')[1] ?? '';
+  for (const pair of query.split('&')) {
+    const [key, value] = pair.split('=');
+    if (key === name && value) return decodeURIComponent(value);
+  }
+  return undefined;
+}
 
 function useCheckDeferredDeepLink() {
   const navigation = useNavigation();
@@ -164,7 +177,11 @@ function useCheckDeferredDeepLink() {
 
       if (confidence > 0.5) {
         // High confidence: navigate directly
-        const productId = link.customParams['product_id'] as string | undefined;
+        // A first-launch match can carry no customParams, so read the URLs too.
+        const productId =
+          (link.customParams['product_id'] as string | undefined) ??
+          queryParam(link.deepLinkUrl, 'product_id') ??
+          queryParam(link.destination, 'product_id');
         if (productId) {
           navigation.navigate('Product', { id: productId });
         } else {
@@ -193,6 +210,16 @@ function useCheckDeferredDeepLink() {
 - Subsequent calls to `checkDeferredDeepLink()` return that cached result without
   a network request: the same match if one was found, `null` if there was none.
 - This means the attribution check completes exactly once per app install.
+
+### Age limits and waits
+
+From SDK 1.4.0, a failed check waits before it tries again, and old installs are limited:
+
+- The wait is 15 minutes after the first failure, 1 hour after the second, 6 hours after the third, and 24 hours after every failure after that. The SDK stops 3 days after the first failure.
+- While a wait runs, `checkDeferredDeepLink()` resolves with `null`, the same answer as no match, and sends no request. `getDeferredCheckStatus()` tells you which case you have.
+- The check starts only while your app is on screen. A call made while the app is in the background waits, then runs.
+- An install older than 30 days is not checked. An install older than 48 hours is checked without language and timezone signals, so only an exact method can match it.
+- A `wl_test_` key has no waits and no age limits, so you can test a first launch as often as you like.
 
 ## Edge Cases
 
@@ -237,9 +264,9 @@ click no longer overwrites the first, so the install that belongs to the earlier
 click can still find it.
 
 The server matches against the newest entry your app is allowed to claim, and
-removes only that entry once it becomes an install. When more than one entry was
-claimable, the match is scored lower to reflect that the answer was picked from a
-set.
+removes only that entry once it becomes an install. When the claimable entries
+belong to more than one distinct link, the match is scored lower to reflect that
+the answer was picked from a set.
 
 ### Match Window Expiry
 

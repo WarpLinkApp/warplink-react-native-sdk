@@ -1,6 +1,6 @@
 {
   "name": "@warplink/react-native",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "WarpLink deep linking, deferred deep linking, install attribution, Tether referral handoff, and real-time analytics SDK for React Native",
   "main": "lib/commonjs/index",
   "module": "lib/module/index",

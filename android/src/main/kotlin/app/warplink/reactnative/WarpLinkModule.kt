@@ -3,6 +3,8 @@ package app.warplink.reactnative
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import com.facebook.react.bridge.ActivityEventListener
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
@@ -42,8 +44,6 @@ class WarpLinkModule(
      * overrides nothing: the bridge stops compiling entirely, on 0.80 and every
      * release after it. Non-null satisfies the whole supported range, because a
      * Java platform type accepts either.
-     *
-     * Bead: warplink-y0lt.
      */
     override fun onNewIntent(intent: Intent) {
         // A warm-start link belongs to this event and never to getInitialURL.
@@ -139,6 +139,23 @@ class WarpLinkModule(
         WarpLink.claimReferral(installerId) {
             it.settleWith(promise, ReferralSerializer::serializeClaim)
         }
+    }
+
+    /** Resolves the answer by its wire name. Not counted is an answer, not an error. */
+    @ReactMethod
+    fun trialStarted(userId: String, promise: Promise) = guarded(promise) {
+        WarpLink.trialStarted(userId) { it.settleWith(promise) { answer -> answer.wireValue } }
+    }
+
+    /**
+     * The clock behind the limit on a held claim or trial report. React Native
+     * stops its own timers while no screen is resumed and no headless task
+     * runs.
+     */
+    @ReactMethod
+    fun resolveAfter(milliseconds: Double, promise: Promise) {
+        Handler(Looper.getMainLooper())
+            .postDelayed({ promise.resolve(null) }, milliseconds.toLong())
     }
 
     /**

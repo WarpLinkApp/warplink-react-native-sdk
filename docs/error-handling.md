@@ -6,7 +6,7 @@ The WarpLink React Native SDK uses the `WarpLinkError` class for all error cases
 
 ### `E_NOT_CONFIGURED`
 
-**When:** Any SDK method is called before `WarpLink.configure()`.
+**When:** A method that needs the SDK is called before `WarpLink.configure()`.
 
 **Fix:** Call `configure()` at app startup, before any other SDK calls, outside of any React component.
 
@@ -25,7 +25,7 @@ WarpLink.configure({ apiKey: 'wl_live_yoursdkkeyhere000000000000000000' });
 
 **Regex:** `/^wl_(live|test)_[a-zA-Z0-9]{32}$/`
 
-**Fix:** Verify your SDK key in the [WarpLink dashboard](https://warplink.app) under **API Keys**. Ensure you're copying the full key.
+**Fix:** Verify your SDK key in the [WarpLink dashboard](https://dash.warplink.app) under **Keys** > **SDK keys**. Ensure you're copying the full key.
 
 **Note:** `configure()` does not throw. It logs a warning, reports the error through your `onLink` callback, and leaves the SDK unconfigured. iOS and Android behave the same way.
 
@@ -52,8 +52,8 @@ WarpLink.configure({
 
 **Fix:**
 1. Check that you passed an **SDK key**, not an API key. Install attribution requires an SDK key. An API key cannot record installs, whatever scopes it holds
-2. Verify the key is still active in the dashboard under **API Keys**
-3. Generate a new one at **API Keys** > **SDK key** if the current one was revoked
+2. Verify the key is still active in the dashboard under **Keys** > **SDK keys**
+3. If the key was revoked, create a new one at **Keys** > **SDK keys** > **Create SDK key**
 
 **Telltale symptom of the wrong key type:** deep links resolve normally, but no installs appear in your dashboard. Both credentials share the `wl_live_` prefix, so check the key type in the dashboard rather than reading the string.
 
@@ -61,7 +61,7 @@ WarpLink.configure({
 
 ### `E_KEY_APP_MISMATCH`
 
-**When:** The server answers `403` with the code `KEY_APP_MISMATCH`. The SDK key is valid, but it is tied to a different app than the one that sent the request. This can come from a deferred check, a pasted invitation or a referral claim.
+**When:** The server answers `403` with the code `KEY_APP_MISMATCH`. The SDK key is valid, but it is tied to a different app than the one that sent the request. This can come from a deferred check, a pasted invitation, a referral claim, `signedUp` or `trialStarted`.
 
 **Fix:** Use the SDK key created for this app, under **Keys** > **SDK keys** in the dashboard. A key cannot be moved to another app after it is created. The SDK does not retry this error.
 
@@ -92,9 +92,9 @@ try {
 
 ### `E_SERVER_ERROR`
 
-**When:** The WarpLink API returns a 5xx HTTP status code.
+**When:** The server refused or failed the request: a 5xx status, an expired link (410), a rate limit (429) or a refused invitation.
 
-**Fix:** Retry after a delay. If the error persists, check [WarpLink status](https://warplink.app).
+**Fix:** Retry after a delay, except for an expired link or a refused invitation. When a tapped link fails, you can open it in the browser. If the error persists, check [WarpLink status](https://status.warplink.app).
 
 #### Server Status Code Reference
 
@@ -102,7 +102,8 @@ try {
 |-------------|---------|--------|
 | 401 | Unauthorized | Check the SDK key. Surfaces as `E_INVALID_API_KEY` |
 | 403 | Forbidden | A password protected link returns `E_PASSWORD_REQUIRED`. The code `KEY_APP_MISMATCH` returns `E_KEY_APP_MISMATCH`. Otherwise confirm it is an SDK key, not an API key |
-| 404 | Not found | Link doesn't exist. Surfaces as `E_LINK_NOT_FOUND` |
+| 404 | Not found | Link doesn't exist or is turned off. Surfaces as `E_LINK_NOT_FOUND` |
+| 410 | Gone | The link expired. Surfaces as `E_SERVER_ERROR` |
 | 429 | Rate limited | Retry after delay |
 | 500 | Server error | Retry later, report if persistent |
 | 503 | Service unavailable | Retry later |
@@ -111,11 +112,11 @@ try {
 
 ### `E_INVALID_URL`
 
-**When:** A URL passed to `handleDeepLink()` is not a recognized WarpLink domain. The SDK recognizes `aplnk.to` plus your org's verified custom domains, which the native layer fetches from `/sdk/validate` when the SDK is configured and caches for offline launches.
+**When:** A URL passed to `handleDeepLink()` is not a recognized WarpLink domain. The SDK recognizes `aplnk.to`, your app's `yourapp.aplnk.to` subdomain and your verified custom domains, which the native layer fetches from `/sdk/validate` when the SDK is configured and caches for offline launches.
 
-**Fix:** Verify the URL host is `aplnk.to` or one of your verified custom domains. Custom domains must be verified and live in the dashboard.
+**Fix:** Verify the URL host is your app subdomain (`yourapp.aplnk.to`, shown in the dashboard), one of your verified custom domains, or `aplnk.to` for an app made before app subdomains.
 
-If a custom-domain link fails only on the first launch after install, or only offline, the fetched list had not arrived yet. Declare the domain locally so it is recognized from the first line of `configure()`: `linkDomains: ['links.yourapp.com']`, a `WarpLinkDomains` array in `Info.plist`, or an `app.warplink.DOMAINS` manifest entry on Android. See [Custom link domains](api-reference.md#custom-link-domains).
+If a link fails only on the first launch after install, or only offline, the fetched list had not arrived yet. Declare your hosts locally so they are recognized from the first line of `configure()`: `linkDomains: ['yourapp.aplnk.to']`, a `WarpLinkDomains` array in `Info.plist`, or an `app.warplink.DOMAINS` manifest entry on Android. See [Custom link domains](api-reference.md#custom-link-domains).
 
 Do not pre-filter URLs against a hardcoded host: that discards the custom-domain links the SDK now resolves. Pass the URL straight to `handleDeepLink()` and treat `E_INVALID_URL` as "not a WarpLink URL".
 
@@ -123,11 +124,11 @@ Do not pre-filter URLs against a hardcoded host: that discards the custom-domain
 
 ### `E_LINK_NOT_FOUND`
 
-**When:** The link slug does not exist, or the link has been deactivated or expired (HTTP 404).
+**When:** The link slug does not exist, or the link is turned off (HTTP 404). An expired link is different: it fails with `E_SERVER_ERROR` (HTTP 410).
 
 **Fix:**
-1. Verify the link exists in the [WarpLink dashboard](https://warplink.app)
-2. Check that the link is active (not expired or disabled)
+1. Verify the link exists in the [WarpLink dashboard](https://dash.warplink.app)
+2. Check that the link is turned on
 3. Ensure the slug in the URL matches
 
 ---
@@ -154,6 +155,14 @@ case ErrorCodes.E_PASSWORD_REQUIRED:
 
 ---
 
+### `E_STORAGE_ERROR`
+
+**When:** `clearAttribution()` could not delete a stored item, so some attribution data may remain on the device.
+
+**Fix:** Call `clearAttribution()` again.
+
+---
+
 ## Listener Error Events
 
 When using `onDeepLink()`, errors are delivered via the `DeepLinkEvent` discriminated union:
@@ -175,9 +184,11 @@ Listener errors occur when the native layer receives a deep link URL but resolut
 ## Complete Error Handling Example
 
 ```tsx
+import { Linking } from 'react-native';
 import { WarpLink, WarpLinkError, ErrorCodes } from '@warplink/react-native';
 
-function handleWarpLinkError(error: WarpLinkError): void {
+// Pass the tapped URL where you have it, so the browser can open the link.
+function handleWarpLinkError(error: WarpLinkError, tappedUrl?: string): void {
   switch (error.code) {
     case ErrorCodes.E_NOT_CONFIGURED:
       // Programming error: configure SDK earlier in app lifecycle
@@ -205,8 +216,9 @@ function handleWarpLinkError(error: WarpLinkError): void {
       break;
 
     case ErrorCodes.E_SERVER_ERROR:
-      // Server issue: retry later
-      showAlert('Server error. Please try again later.');
+      // The server refused or failed the request. An expired link also lands
+      // here, and the browser shows what the link answers.
+      if (tappedUrl) Linking.openURL(tappedUrl);
       break;
 
     case ErrorCodes.E_INVALID_URL:
@@ -214,18 +226,23 @@ function handleWarpLinkError(error: WarpLinkError): void {
       break;
 
     case ErrorCodes.E_LINK_NOT_FOUND:
-      // Link deleted or expired
+      // Link deleted or turned off
       showAlert('This link is no longer available.');
       break;
 
     case ErrorCodes.E_PASSWORD_REQUIRED:
       // Password checked in the browser, never in the app
-      Linking.openURL(tappedUrl);
+      if (tappedUrl) Linking.openURL(tappedUrl);
       break;
 
     case ErrorCodes.E_DECODING_ERROR:
       // SDK may be outdated
       showAlert('Please update the app to the latest version.');
+      break;
+
+    case ErrorCodes.E_STORAGE_ERROR:
+      // Only clearAttribution() raises this: call it again
+      console.warn('WarpLink could not clear stored data');
       break;
   }
 }
@@ -241,7 +258,7 @@ try {
   }
 } catch (error) {
   if (error instanceof WarpLinkError) {
-    handleWarpLinkError(error);
+    handleWarpLinkError(error, url);
   }
 }
 ```

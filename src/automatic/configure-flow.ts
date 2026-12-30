@@ -1,7 +1,8 @@
 import NativeWarpLink from '../NativeWarpLink';
 import { mapNativeError } from '../native-error';
-import { ErrorCodes, WarpLinkError, type WarpLinkConfig } from '../types';
+import type { WarpLinkConfig } from '../types';
 import { abandonSession, beginSession, currentSink, isCurrentGeneration } from './auto-session';
+import { holdInstallReports, releaseIfCheckDone } from './check-handoff';
 import { clearStamp } from './dedupe-stamp';
 import { dispatchDeferredLink, retryDeferredLink } from './deferred-link';
 import {
@@ -17,9 +18,8 @@ import { dispatchColdStartLink } from './launch-link';
 import { subscribeUrlHandler } from './native-subscription';
 import { autoDispatchUrl } from './auto-dispatch';
 import { claimAutoTap } from './tap-ledger';
-import { tetherReadModeWire } from '../tether/read-mode';
+import { buildNativeConfig, hasValidApiKey, reportInvalidKey } from './configure-options';
 
-const API_KEY_PATTERN = /^wl_(live|test)_[a-zA-Z0-9]{32}$/;
 const TEST_KEY_PREFIX = 'wl_test_';
 
 let autoWarmUnsub: (() => void) | null = null;
@@ -35,49 +35,6 @@ function teardownAutoWiring(): void {
   // never share a number with a new one.
   abandonSession();
   clearStamp();
-}
-
-function buildNativeConfig(options: WarpLinkConfig): Record<string, unknown> {
-  const config: Record<string, unknown> = {
-    apiKey: options.apiKey,
-  };
-  if (options.apiEndpoint !== undefined) {
-    config['apiEndpoint'] = options.apiEndpoint;
-  }
-  if (options.debugLogging !== undefined) {
-    config['debugLogging'] = options.debugLogging;
-  }
-  // Forwarded verbatim, deliberately. Normalizing here would make a third
-  // dialect that can drift from the two native ones, and the native SDKs have
-  // to normalize anyway for the domains declared in Info.plist / the Android
-  // manifest, which never pass through JavaScript.
-  if (options.linkDomains !== undefined) {
-    config['linkDomains'] = options.linkDomains;
-  }
-  // Sent only when the host chose a mode, like every other optional field. The
-  // native default is the paste button, so omitting it changes nothing. A value
-  // that is not a mode is sent as the paste button, never as a read.
-  if (options.tetherReadMode !== undefined) {
-    config['tetherReadMode'] = tetherReadModeWire(options.tetherReadMode);
-  }
-  // matchWindowHours is intentionally NOT forwarded: the match window is
-  // server-side (per link in the dashboard) and the native SDKs no longer
-  // accept the option. The deprecated config field is kept as a no-op so
-  // existing integrations keep compiling.
-  return config;
-}
-
-function reportInvalidKey(options: WarpLinkConfig): void {
-  const error = new WarpLinkError(
-    ErrorCodes.E_INVALID_API_KEY_FORMAT,
-    'Invalid API key format. Expected: wl_live_xxx or wl_test_xxx (32 alphanumeric characters after prefix)'
-  );
-  // Report and return, matching iOS and Android. A bad key is a setup mistake,
-  // and crashing the host app over it is worse than leaving the SDK
-  // unconfigured and saying so. Always logged, so a host with no onLink still
-  // sees it.
-  console.warn(`[WarpLink] ${error.message}`);
-  options.onLink?.({ error });
 }
 
 /**
@@ -114,10 +71,15 @@ async function finishConfigure(
   wantDeepLinks: boolean,
   wantDeferred: boolean,
   generation: number,
-  coldTap: number | null
+  coldTap: number | null,
+  release: () => void
 ): Promise<void> {
   if (!(await configureNative(config, generation))) {
     return;
+  }
+  if (wantDeferred) {
+    // Not awaited: the launch link does not wait for this answer.
+    void releaseIfCheckDone(release);
   }
   try {
     if (wantDeepLinks && coldTap !== null && currentSink(generation)) {
@@ -130,13 +92,17 @@ async function finishConfigure(
     // A throw from the deferred dispatch's own host callback still
     // propagates; when both throw it is the one configure() rejects with.
     if (wantDeferred && isCurrentGeneration(generation)) {
+      const hasSink = currentSink(generation) !== null;
+      const check = dispatchDeferredLink(generation);
+      // The check holds those calls itself until it has asked native.
+      release();
       // With a sink, await so a host callback throw still rejects configure().
       // Without one there is nothing to deliver, so fire and forget. Awaiting
       // would block configure() on a full attribution round trip.
-      if (currentSink(generation)) {
-        await dispatchDeferredLink(generation);
+      if (hasSink) {
+        await check;
       } else {
-        recordDeferredRun(generation, dispatchDeferredLink(generation));
+        recordDeferredRun(generation, check);
       }
     }
   }
@@ -144,7 +110,7 @@ async function finishConfigure(
 
 /** The body of `WarpLink.configure`: see its documentation. */
 export function configureSdk(options: WarpLinkConfig): Promise<void> {
-  if (!options.apiKey || !API_KEY_PATTERN.test(options.apiKey)) {
+  if (!hasValidApiKey(options)) {
     reportInvalidKey(options);
     return Promise.resolve();
   }
@@ -184,7 +150,13 @@ export function configureSdk(options: WarpLinkConfig): Promise<void> {
   // when the url turns out to be foreign, or a duplicate of a warm arrival.
   const coldTap = wantDeepLinks ? claimAutoTap() : null;
 
-  const settled = finishConfigure(config, wantDeepLinks, wantDeferred, generation, coldTap);
+  // Claims and trial reports made from here wait until the automatic check was
+  // asked for, or native says none is due. The hold ends with the run at the
+  // latest, and each call waits CALL_WAIT_CEILING_MS at most.
+  const release = wantDeferred ? holdInstallReports() : () => undefined;
+  const settled = finishConfigure(
+    config, wantDeepLinks, wantDeferred, generation, coldTap, release
+  ).finally(release);
   recordLiveConfigure(signature, generation, settled);
   return ownRun(settled);
 }

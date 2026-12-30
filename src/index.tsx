@@ -18,6 +18,7 @@ export type {
   ReferralClaimResult,
   AttributionEvidence,
 } from './referral/referral-types';
+export type { TrialStartedResult } from './conversion/trial-api';
 export type { DeferredCheckState, DeferredCheckStatus } from './status/deferred-status';
 export type {
   TetherReadMode,

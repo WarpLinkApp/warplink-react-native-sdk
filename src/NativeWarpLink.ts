@@ -72,6 +72,17 @@ export interface NativeWarpLinkModule {
    */
   claimReferral(installerId: string): Promise<object>;
   /**
+   * Reports a free trial. Resolves `counted`, `already_counted` or
+   * `not_counted`. Rejects like `claimReferral`.
+   */
+  trialStarted(userId: string): Promise<string>;
+  /**
+   * Resolves once `milliseconds` have passed, timed by native. React Native on
+   * Android runs JavaScript timers only while a screen is resumed or a headless
+   * task runs, so a limit that must hold after a push cannot use `setTimeout`.
+   */
+  resolveAfter(milliseconds: number): Promise<void>;
+  /**
    * Tether read now. Takes no argument: the native SDK reads the clipboard
    * (iOS) or reads nothing (Android), so no clipboard text crosses the bridge.
    * Resolves `{ kind, link | reason | receipt }`.

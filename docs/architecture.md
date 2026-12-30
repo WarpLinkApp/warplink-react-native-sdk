@@ -34,12 +34,12 @@ TypeScript API (WarpLink.ts)
 
 ## Link Creation
 
-Developers create links via the [WarpLink dashboard](https://warplink.app) or the [REST API](https://api.warplink.app/v1). Each link has:
+Developers create links via the [WarpLink dashboard](https://dash.warplink.app) or the [REST API](https://api.warplink.app/v1). Each link has:
 
-- A **short URL** (e.g., `https://aplnk.to/abc123`)
+- A **short URL** (e.g., `https://yourapp.aplnk.to/abc123`)
 - A **destination URL**: where the user should end up
 - Optional **platform-specific deep link URLs** (e.g., `myapp://product/123`)
-- Optional **custom parameters**: arbitrary key-value data attached to the link
+- Optional **query parameters** on the destination URL, which your app reads as `customParams` when a link is tapped
 
 When a link is created, it's stored in the database and cached at the edge for sub-10ms resolution globally.
 
@@ -99,7 +99,7 @@ User taps WarpLink URL → OS brings app to foreground
     → src/automatic/ resolves the URL via NativeWarpLink.handleDeepLink(url)
     → Native SDK resolves the link via API
     → TypeScript deserializes result → WarpLinkDeepLink
-    → Dispatches to onLink (and any manual onDeepLink listeners), deduped by URL
+    → Dispatches to onLink (a repeat of the same URL within 1.5 seconds once) and to any manual onDeepLink listeners
     → App navigates to content
 ```
 
@@ -137,7 +137,7 @@ User installs and opens the app
     → Native SDK calls POST /attribution/match with device signals
     → Server compares device signals against stored click signals
         → IDFV match? → the stored install, with its own match type and confidence
-        → Play Install Referrer match? → deterministic (confidence 1.0)
+        → Play Install Referrer, referral invitation or Tether code match? → deterministic (confidence 1.0)
         → Probabilistic match? → probabilistic (confidence 0.20 to 0.85 before multipliers)
     → Native SDK caches result
     → TypeScript deserializes result → WarpLinkDeepLink (isDeferred: true)
@@ -177,7 +177,7 @@ there was none.
 
 After the first attribution check, the result (match or no match) is cached by the native SDK:
 
-- The attribution API is called at most once per app install
+- One successful attribution check per app install. A failed check is tried again later
 - Subsequent calls to `checkDeferredDeepLink()` return instantly from cache
 - No unnecessary network requests on subsequent app launches
 

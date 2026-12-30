@@ -16,35 +16,29 @@ Sign up at [warplink.app](https://warplink.app). The free tier includes 10,000 c
 
 ## Step 2: Register Your App
 
-Since React Native targets both platforms, register both iOS and Android in the WarpLink dashboard.
+A React Native app is one WarpLink app that covers both platforms. Set up both platforms in one registration. Do not create a second app for the other platform.
 
-### iOS
-
-1. In the WarpLink dashboard, go to **Apps**
-2. Click **Register App** and select **iOS**
-3. Fill in your app details:
-   - **Bundle ID** (e.g., `com.yourcompany.yourapp`)
-   - **Team ID** (found in Apple Developer portal under Membership)
+1. In the WarpLink dashboard, go to **Apps** and select **Register app**
+2. Enter the **App name** and the **Link address**. Your links start with this address, for example `yourapp.aplnk.to`. Set up both the **iOS** and **Android** sections in the same form
+3. For iOS, fill in:
+   - **Bundle ID** (for example, `com.yourcompany.yourapp`)
+   - **Team ID** (in the Apple Developer portal under Membership)
    - **App Store URL** (or leave blank during development)
-4. Save the app. WarpLink generates the Apple App Site Association (AASA) file automatically.
-
-### Android
-
-1. In the WarpLink dashboard, go to **Apps**
-2. Click **Register App** and select **Android**
-3. Fill in your app details:
-   - **Package name** (e.g., `com.yourcompany.yourapp`)
+4. For Android, fill in:
+   - **Package name** (for example, `com.yourcompany.yourapp`)
    - **SHA256 fingerprint** (see [how to get your SHA256 fingerprint](#get-sha256-fingerprint) below)
    - **Play Store URL** (or leave blank during development)
-4. Save the app. WarpLink generates the `assetlinks.json` file automatically.
+5. Save the app. WarpLink generates the Apple App Site Association (AASA) file and the `assetlinks.json` file for your link address. Both files need the Team ID and the SHA256 fingerprint, so enter them before you test links
+
+This guide writes `yourapp.aplnk.to` for your link address. Use your own, which the dashboard shows. Apps made before app addresses also keep `aplnk.to`: list both.
 
 ## Step 3: Create an SDK Key
 
 WarpLink issues two kinds of credentials. Mobile apps need an **SDK key**, which is pre-scoped for link resolution and install attribution. API keys are for backend scripts, CI, and AI agents, and they cannot record installs.
 
-1. Go to **API Keys** in the dashboard
-2. Click **SDK key**
-3. Name it (for example, `React Native production`) and click **Create SDK Key**
+1. Go to **Keys** in the dashboard and open the **SDK keys** tab
+2. Select **Create SDK key**
+3. Enter a **Name** (for example, `React Native production`) and select **Create SDK key**
 4. Copy the key. It is shown once, so store it securely
 
 > **Using an API key here is the most common setup mistake.** Deep links still resolve, so the integration looks healthy, but every attribution call is rejected and no installs appear in your dashboard.
@@ -89,7 +83,7 @@ cd ios && pod install
 2. Select your app target
 3. Go to **Signing & Capabilities**
 4. Click **+ Capability** and add **Associated Domains**
-5. Add the domain: `applinks:aplnk.to`
+5. Add the domain: `applinks:yourapp.aplnk.to`
 
 ### Apple Developer Portal
 
@@ -106,7 +100,7 @@ For Expo projects, add the Associated Domains entitlement in `app.json`:
 {
   "expo": {
     "ios": {
-      "associatedDomains": ["applinks:aplnk.to"]
+      "associatedDomains": ["applinks:yourapp.aplnk.to"]
     }
   }
 }
@@ -405,7 +399,7 @@ Add the following intent filter to your main Activity in `android/app/src/main/A
     <category android:name="android.intent.category.BROWSABLE" />
     <data
         android:scheme="https"
-        android:host="aplnk.to" />
+        android:host="yourapp.aplnk.to" />
 </intent-filter>
 ```
 
@@ -438,7 +432,7 @@ For Expo projects, add the intent filter in `app.json`:
           "data": [
             {
               "scheme": "https",
-              "host": "aplnk.to"
+              "host": "yourapp.aplnk.to"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
@@ -484,30 +478,29 @@ WarpLink.configure({
   debugLogging: true,                 // Enable debug logging (default: false)
   automaticDeepLinks: true,           // Auto cold + warm start (default: true)
   automaticDeferredDeepLinks: true,   // Auto deferred check (default: true)
-  linkDomains: ['links.yourapp.com'], // Your custom link domains (default: none)
+  linkDomains: ['yourapp.aplnk.to'],  // Your link hosts (default: none)
 });
 ```
 
 See [API Reference](api-reference.md) for full `WarpLinkConfig` documentation.
 
-### Using a custom link domain
+### Declare your link hosts
 
-Skip this if all your links are on `aplnk.to`.
+The SDK recognizes `aplnk.to` from the start and fetches your app subdomain and
+your verified custom domains in the background. That fetch is a network round
+trip, and a link that opens your app has to be identified as yours right then,
+with no time to wait. On a first launch, or any launch that starts offline, the
+fetched list is not there yet and your link is passed back to your app
+unresolved.
 
-The SDK recognizes `aplnk.to` from the start and fetches your verified custom
-domains in the background. That fetch is a network round trip, and a link that
-opens your app has to be identified as yours right then, with no time to wait. On
-a first launch, or any launch that starts offline, the fetched list is not there
-yet and a link on your custom domain is passed back to your app unresolved.
-
-Declare the domain locally to close that gap. Any of these three work, and all
+Declare your app subdomain, and any custom domain, to close that gap. Any of these three work, and all
 of them are merged together and with the fetched list:
 
 ```tsx
 // JavaScript, at configure() time.
 WarpLink.configure({
   apiKey: 'wl_live_yoursdkkeyhere000000000000000000',
-  linkDomains: ['links.yourapp.com'],
+  linkDomains: ['yourapp.aplnk.to', 'links.yourapp.com'],
   onLink: handleLink,
 });
 ```
@@ -516,6 +509,7 @@ WarpLink.configure({
 <!-- iOS: ios/YourApp/Info.plist -->
 <key>WarpLinkDomains</key>
 <array>
+  <string>yourapp.aplnk.to</string>
   <string>links.yourapp.com</string>
 </array>
 ```
@@ -524,7 +518,7 @@ WarpLink.configure({
 <!-- Android: android/app/src/main/AndroidManifest.xml, inside <application> -->
 <meta-data
     android:name="app.warplink.DOMAINS"
-    android:value="links.yourapp.com,go.yourapp.com" />
+    android:value="yourapp.aplnk.to,links.yourapp.com" />
 ```
 
 Values are trimmed, lowercased, and reduced to their host natively, so
@@ -532,9 +526,9 @@ Values are trimmed, lowercased, and reduced to their host natively, so
 `www.yourapp.com` is a different host and is never rewritten.
 
 This tells the SDK which links are yours. It does not make iOS or Android open
-your app: the custom domain must also be verified and live in the dashboard,
-added to your Associated Domains entitlement (`applinks:links.yourapp.com`) in
-Step 5, and added to your intent filter in Step 6.
+your app: add each host to your Associated Domains entitlement
+(`applinks:yourapp.aplnk.to`) in Step 5 and to your intent filter in Step 6. A
+custom domain must also be verified and live in the dashboard.
 
 > **Note:** `configure()` returns a `Promise<void>` and does not throw on a
 > malformed SDK key. The key **format** is validated synchronously, and a bad
@@ -647,9 +641,10 @@ See [Deferred Deep Links](deferred-deep-links.md) for details on confidence scor
 
 ### Optional: Tether handoff
 
-To carry an invitation code from an install page into the app, put the system
-paste button on your first screen. The person taps it, so iOS shows no paste
-alert, and the native SDK redeems the code.
+Tether carries the link a person tapped on an iPhone through the App Store to
+the installed app, with a code on the clipboard. To read the code, put the
+system paste button on your first screen. The person taps it, so iOS shows no
+paste alert, and the native SDK sends the code to WarpLink.
 
 ```tsx
 import { WarpLinkPasteButton } from '@warplink/react-native';
@@ -671,10 +666,10 @@ See the [API Reference](api-reference.md#readtether).
 ### Via Dashboard
 
 1. Go to **Links** in the WarpLink dashboard
-2. Click **Create Link**
+2. Select **Create link**
 3. Set the destination URL (e.g., `https://yourapp.com/product/123`)
 4. Optionally set an iOS deep link URL and/or Android deep link URL
-5. Copy the generated short link (e.g., `https://aplnk.to/abc123`)
+5. Copy the generated short link (e.g., `https://yourapp.aplnk.to/abc123`)
 
 ### Via API
 
@@ -683,6 +678,7 @@ curl -X POST https://api.warplink.app/v1/links \
   -H "Authorization: Bearer wl_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
+    "app_id": "YOUR_APP_ID",
     "destination_url": "https://yourapp.com/product/123",
     "ios_url": "myapp://product/123",
     "android_url": "myapp://product/123"
@@ -696,8 +692,8 @@ curl -X POST https://api.warplink.app/v1/links \
 > **Universal Links do not work on the iOS Simulator.** You must test on a physical device.
 
 1. Build and run your app on a physical iOS device
-2. Open the test link in Safari (or send it via Messages/Notes)
-3. Tap the link: your app should open and the deep link callback should fire
+2. Send the test link to the device and tap it in Messages or Notes. Typing it into the Safari address bar never opens the app
+3. Your app should open and the deep link callback should fire
 4. Check the Xcode console for debug log messages if you enabled `debugLogging`
 
 ### Android
@@ -727,8 +723,8 @@ curl -X POST https://api.warplink.app/v1/links \
 - **iOS:** Check Xcode console for `[WarpLink]` prefixed messages
 - **Android:** Use `adb logcat -s WarpLink` to filter WarpLink log messages
 - **React Native:** Debug log messages from the native layer appear in the Metro console
-- Verify AASA is served correctly: `curl https://aplnk.to/.well-known/apple-app-site-association`
-- Verify assetlinks.json: `curl https://aplnk.to/.well-known/assetlinks.json`
+- Verify AASA is served correctly: `curl https://yourapp.aplnk.to/.well-known/apple-app-site-association`
+- Verify assetlinks.json: `curl https://yourapp.aplnk.to/.well-known/assetlinks.json`
 - See [Troubleshooting](troubleshooting.md) for common issues
 
 ## Next Steps

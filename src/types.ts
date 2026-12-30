@@ -54,10 +54,11 @@ export interface WarpLinkConfig {
   matchWindowHours?: number;
   /**
    * Extra hosts that serve your links, on top of the always-recognized
-   * `aplnk.to`. Declare your verified custom domain here so a link on it
-   * resolves on the very first launch, before the SDK has fetched your domain
-   * list, and on any launch that starts offline. Without it, the first launch
-   * only knows `aplnk.to` and hands a custom-domain link back to your app.
+   * `aplnk.to`. Declare your app's subdomain (`yourapp.aplnk.to`) and any
+   * custom domain here so a link on them resolves on the very first launch,
+   * before the SDK has fetched your domain list, and on any launch that starts
+   * offline. Without it, the first launch only knows `aplnk.to` and hands your
+   * link back to your app.
    *
    * Additive: the declared hosts are merged with the ones the SDK fetches, so
    * an integration that leaves this unset behaves exactly as before.
@@ -75,7 +76,7 @@ export interface WarpLinkConfig {
    *
    * @example
    * ```ts
-   * WarpLink.configure({ apiKey, linkDomains: ['links.myapp.com'] });
+   * WarpLink.configure({ apiKey, linkDomains: ['yourapp.aplnk.to', 'links.myapp.com'] });
    * ```
    */
   linkDomains?: string[];

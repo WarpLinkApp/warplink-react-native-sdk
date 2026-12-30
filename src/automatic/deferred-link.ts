@@ -3,6 +3,7 @@ import { deserializeDeepLink } from '../deserialize';
 import { mapNativeError } from '../native-error';
 import { readDeferredCheckStatus, type DeferredCheckState } from '../status/deferred-status';
 import type { DeepLinkEvent } from '../types';
+import { holdInstallReports } from './check-handoff';
 import { noteRetryAsk, retryWindowOpen } from './retry-window';
 import { currentResetEpoch, currentSink, isCurrentGeneration, noteDeferredRoute } from './auto-session';
 
@@ -21,6 +22,7 @@ const RETRYABLE: readonly DeferredCheckState[] = ['notChecked', 'waiting', 'skip
 async function deliverCheck(generation: number, mayCheck: () => Promise<boolean>): Promise<void> {
   const epoch = currentResetEpoch();
   const isStale = (): boolean => epoch !== currentResetEpoch() || !isCurrentGeneration(generation);
+  const release = holdInstallReports();
   let event: DeepLinkEvent | null = null;
   try {
     const allowed = await mayCheck();
@@ -30,13 +32,17 @@ async function deliverCheck(generation: number, mayCheck: () => Promise<boolean>
       return;
     }
     if (allowed) {
-      const deepLink = deserializeDeepLink(await NativeWarpLink.checkDeferredDeepLink());
+      const answer = NativeWarpLink.checkDeferredDeepLink();
+      release();
+      const deepLink = deserializeDeepLink(await answer);
       if (deepLink) {
         event = { deepLink };
       }
     }
   } catch (error) {
     event = { error: mapNativeError(error) };
+  } finally {
+    release();
   }
   // Host callback outside the try: see dispatchColdStartLink.
   const sink = currentSink(generation);

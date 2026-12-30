@@ -8,6 +8,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-30
+
+### Added
+
+- **`WarpLink.signedUp(userId)`.** Reports that a person created an account, so
+  the signup counts for the link the install came from. It makes the same report
+  as `claimReferral`, under a clearer name for apps without referral links. An
+  app that already calls `claimReferral` when an account is created needs no
+  change.
+- **`WarpLink.trialStarted(userId)`.** Reports that a person started a free
+  trial, so the trial counts for the link the install came from. Call it when
+  the trial starts, not at app launch. It resolves `counted`, `already_counted`
+  or `not_counted`. A call made while the first-launch check is still open waits
+  for it, up to 30 seconds, so do not block your next screen on the answer. With
+  debug logging on, the native SDK logs why a trial was not counted.
+
+### Changed
+
+- `claimReferral` also sends the native SDK's installation id, so a signup can
+  be counted when the install has no stored match yet, such as an install from
+  Google Play.
+- The native SDKs are 1.6.0: `app.warplink:sdk:1.6.0` on Android and WarpLink
+  iOS 1.6.0 or later.
+- On iOS the native SDK's privacy manifest declares the user id your app passes
+  to `signedUp`, `claimReferral` and `trialStarted`: linked to identity, not used for
+  tracking, for App Functionality and Analytics.
+  It now declares the device ID and the reinstall flag as linked to identity too.
+  Update your App Store privacy answers if they say "not linked".
+
+### Fixed
+
+- A claim made while the first-launch check was still open was sent without the
+  install it matched. `claimReferral` now waits for that check to answer or
+  fail, then sends, also when you call it right after `configure()`. The wait always
+  has a limit, and an install whose first check is complete does not wait.
+
 ## [1.5.0] - 2026-12-29
 
 ### Added

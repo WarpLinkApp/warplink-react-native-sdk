@@ -37,7 +37,7 @@ Pod::Spec.new do |s|
   # Consumers must enable `use_frameworks! :linkage => :dynamic` in their Podfile.
   spm_dependency(s,
     url: "https://github.com/WarpLinkApp/warplink-ios-sdk.git",
-    requirement: { kind: "upToNextMajorVersion", minimumVersion: "1.5.0" },
+    requirement: { kind: "upToNextMajorVersion", minimumVersion: "1.6.0" },
     products: ["WarpLink"]
   )
 

@@ -127,9 +127,10 @@ describe('clearAttribution', () => {
 
   it('WL-S51 a reset while the completion status is pending starts no native check', async () => {
     const status = held<boolean>(false);
-    mockIsAttributionComplete.mockReturnValueOnce(status.promise);
+    // The first ask is configure's release question, the second the check's own.
+    mockIsAttributionComplete.mockResolvedValueOnce(false).mockReturnValueOnce(status.promise);
     const configuring = WarpLink.configure({ apiKey: TEST_KEY, onLink: (event) => events.push(event) });
-    await waitFor(() => expect(mockIsAttributionComplete).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockIsAttributionComplete).toHaveBeenCalledTimes(2));
     mockIsAttributionComplete.mockResolvedValue(true);
 
     await WarpLink.clearAttribution();
@@ -142,9 +143,10 @@ describe('clearAttribution', () => {
 
   it('WL-S51 a key change while the completion status is pending starts no native check', async () => {
     const status = held<boolean>(false);
-    mockIsAttributionComplete.mockReturnValueOnce(status.promise);
+    // The first ask is configure's release question, the second the check's own.
+    mockIsAttributionComplete.mockResolvedValueOnce(false).mockReturnValueOnce(status.promise);
     const configuring = WarpLink.configure({ apiKey: TEST_KEY, onLink: (event) => events.push(event) });
-    await waitFor(() => expect(mockIsAttributionComplete).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockIsAttributionComplete).toHaveBeenCalledTimes(2));
     mockIsAttributionComplete.mockResolvedValue(true);
 
     await WarpLink.configure({ apiKey: LIVE_KEY, onLink: (event) => events.push(event) });

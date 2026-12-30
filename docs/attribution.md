@@ -10,11 +10,11 @@ The result is returned as an `AttributionResult` with `matchType`, `matchConfide
 
 ## Deterministic Matching
 
-Only the Play Install Referrer on Android is deterministic: the referrer names the link, so the match is guaranteed. The iOS IDFV is a repeat check, not an install match, and never produces a guaranteed match.
+A deterministic match is exact, and `matchGuaranteed` is `true`. It comes from a tapped link, the Play Install Referrer on Android, a [referral invitation](https://warplink.app/docs/guides/referrals), or a [Tether](https://warplink.app/docs/tether) code on iPhone. Tether is optional: the app reads a short code from the clipboard after the install. On iOS a first install is guaranteed only when the SDK reads an invitation or a Tether code. Otherwise it is probabilistic. The iOS IDFV is a repeat check, not an install match, and never upgrades a match.
 
 ### iOS: IDFV
 
-**Used for:** Re-engagement, when the app is already installed or was previously installed on the same device.
+**Used for:** The same install asking again. It does not answer a reinstall.
 
 | Property | Value |
 |----------|-------|
@@ -83,7 +83,7 @@ Confidence decreases over time because IP addresses and network conditions chang
 
 | Condition | Multiplier |
 |-----------|------------|
-| More than one claimable click sat in the match key's bucket | 0.6 |
+| Claimable clicks on more than one distinct link sat in the match key's bucket | 0.6 |
 | The click's IP was carrier-grade NAT or private | 0.6 |
 | The click's IP was a household IPv4 address | 0.9 |
 | The click's IP was IPv6 | 1.0 |
@@ -111,14 +111,14 @@ if (attribution) {
 }
 ```
 
-`getAttributionResult()` returns `null` for a genuine no-match (organic install).
+`getAttributionResult()` returns `null` when there is no match yet: no link matched, or the first-launch check has not finished. `getDeferredCheckStatus()` tells the two apart.
 A non-null but malformed native payload instead throws a `WarpLinkError`
 (`E_DECODING_ERROR`), so you can tell "no attribution" apart from "the data could
 not be read".
 
 ### `matchGuaranteed` Is Not a Credential
 
-`matchGuaranteed` is `true` only when the match came from a deterministic signal, which is the Play Install Referrer on Android. No first install on iOS is guaranteed, and the IDFV never upgrades a match. Use it, like `matchConfidence`, to pick the destination to route to, not to authenticate the user. A probabilistic match is an estimated match from device signals. Use it to route the user, not to identify them. `matchGuaranteed` is false for probabilistic matches, however high the score. Authenticate the user and check authorization separately before showing private data or doing anything sensitive, guaranteed match or not.
+`matchGuaranteed` is `true` only for an exact match, as listed under [Deterministic Matching](#deterministic-matching). Use it, like `matchConfidence`, to pick the destination to route to, not to authenticate the user. A probabilistic match is an estimated match from device signals. Use it to route the user, not to identify them. `matchGuaranteed` is false for probabilistic matches, however high the score. Authenticate the user and check authorization separately before showing private data or doing anything sensitive, guaranteed match or not.
 
 ```tsx
 if (attribution.matchGuaranteed) {
@@ -151,7 +151,7 @@ can be measured separately later. It is not surfaced to your app today.
 ```tsx
 const attribution = await WarpLink.getAttributionResult();
 if (!attribution) {
-  // No attribution: organic install
+  // No match, or the check has not finished
   showOnboarding();
   return;
 }

@@ -45,6 +45,13 @@ export const CLASSIFY_CEILING_MS = 2_000;
 export const SUPERSEDE_WAIT_CEILING_MS = 15_000;
 
 /**
+ * The longest a claim or a trial report is held for the automatic deferred
+ * check, counted from the call. Both natives put the same limit on their own
+ * wait.
+ */
+export const CALL_WAIT_CEILING_MS = 15_000;
+
+/**
  * Resolves when `settled` does, or once `ceilingMs` has passed, whichever is
  * first. Clears its own timer on the settle path so a wait that DOES answer
  * promptly leaves nothing pending afterward: in Jest that is the difference

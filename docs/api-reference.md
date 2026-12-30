@@ -46,9 +46,9 @@ source is independently disable-able via `automaticDeepLinks` /
 - Cold-start and warm-start auto-wiring only activates when `onLink` is
   provided. The deferred check is the exception: it is the install attribution
   request, so it fires with or without `onLink` unless
-  `automaticDeferredDeepLinks` is `false`. A light internal dedupe
-  ensures the same source URL is never dispatched twice (e.g. via both cold start
-  and a warm-start event).
+  `automaticDeferredDeepLinks` is `false`. A repeat of the same URL within
+  1.5 seconds is dispatched to `onLink` once (for example when it arrives as
+  both a cold start and a warm start).
 - Reconfiguring tears down prior auto-wiring first (idempotent).
 - Calling `configure()` again with the same key and the same options keeps the
   running session. It does not configure the native SDK again, and a new
@@ -98,7 +98,7 @@ Resolve a deep link URL to its link data. Call this when you receive a URL from 
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `url` | `string` | The deep link URL to resolve (e.g., `https://aplnk.to/abc123`). |
+| `url` | `string` | The deep link URL to resolve (e.g., `https://yourapp.aplnk.to/abc123`). |
 
 **Returns:** `Promise<WarpLinkDeepLink | null>`, the resolved deep link, or `null` if the response could not be deserialized.
 
@@ -108,10 +108,10 @@ Resolve a deep link URL to its link data. Call this when you receive a URL from 
 |------------|------|
 | `E_NOT_CONFIGURED` | SDK not configured yet |
 | `E_INVALID_URL` | URL is not a recognized WarpLink domain |
-| `E_LINK_NOT_FOUND` | Link does not exist or is inactive |
+| `E_LINK_NOT_FOUND` | Link does not exist or is turned off |
 | `E_PASSWORD_REQUIRED` | Link is password protected, so it resolves to nothing |
 | `E_NETWORK_ERROR` | Network request failed |
-| `E_SERVER_ERROR` | API returned a 5xx error |
+| `E_SERVER_ERROR` | The server refused or failed the request: a 5xx, an expired link (410) or a rate limit (429) |
 | `E_INVALID_API_KEY` | Key rejected by server |
 | `E_DECODING_ERROR` | Response parsing failed |
 
@@ -119,7 +119,7 @@ Resolve a deep link URL to its link data. Call this when you receive a URL from 
 
 ```tsx
 try {
-  const deepLink = await WarpLink.handleDeepLink('https://aplnk.to/abc123');
+  const deepLink = await WarpLink.handleDeepLink('https://yourapp.aplnk.to/abc123');
   if (deepLink) {
     console.log('Link ID:', deepLink.linkId);
     console.log('Destination:', deepLink.destination);
@@ -158,8 +158,9 @@ Check for a deferred deep link on first launch. Returns `null` if no match was f
 |------------|------|
 | `E_NOT_CONFIGURED` | SDK not configured yet |
 | `E_NETWORK_ERROR` | Network request failed |
-| `E_SERVER_ERROR` | API returned a 5xx error |
+| `E_SERVER_ERROR` | The server refused or failed the request: a 5xx or a rate limit (429) |
 | `E_INVALID_API_KEY` | Key rejected by server |
+| `E_KEY_APP_MISMATCH` | The SDK key belongs to a different app |
 | `E_DECODING_ERROR` | Response parsing failed |
 
 **Example:**
@@ -192,21 +193,18 @@ getAttributionResult(): Promise<AttributionResult | null>
 
 Get install attribution data for the current app install. Returns the attribution match including the link that drove the install.
 
-**Returns:** `Promise<AttributionResult | null>`, attribution data, or `null` for a genuine no-match (organic install).
+**Returns:** `Promise<AttributionResult | null>`, attribution data, or `null` when there is none yet: no link matched, or the first-launch check has not finished. `getDeferredCheckStatus()` tells the two apart.
 
 **Behavior:**
-- Returns `null` when the native module reports no attribution (organic install).
+- Reads the result stored on the device. It sends no request.
 - Throws `E_DECODING_ERROR` when a non-null but malformed payload is returned,
-  so a decode failure is distinguishable from a genuine no-match.
+  so a decode failure is distinguishable from a `null` answer.
 
 **Errors:**
 
 | Error Code | When |
 |------------|------|
 | `E_NOT_CONFIGURED` | SDK not configured yet |
-| `E_NETWORK_ERROR` | Network request failed |
-| `E_SERVER_ERROR` | API returned a 5xx error |
-| `E_INVALID_API_KEY` | Key rejected by server |
 | `E_DECODING_ERROR` | Non-null response could not be decoded |
 
 **Example:**
@@ -267,6 +265,8 @@ redeemInvitation(text: string): Promise<WarpLinkDeepLink | null>
 
 Redeems the invitation in `text`, which the person pasted. This call reads nothing from the clipboard. It resolves the matched link, or `null` when the text is not an invitation. A refused invitation rejects with a `WarpLinkError` (code `E_SERVER_ERROR`) whose message says how to open the link again. After a network failure the native SDK keeps the invitation and tries again on a later launch. That later result is delivered through `getAttributionResult()` and `claimReferral`, not through `onLink`.
 
+**Errors:** `E_NOT_CONFIGURED`, `E_NETWORK_ERROR`, `E_SERVER_ERROR`, `E_INVALID_API_KEY`, `E_KEY_APP_MISMATCH`
+
 ---
 
 #### `claimReferral(installerId)`
@@ -276,6 +276,78 @@ claimReferral(installerId: string): Promise<ReferralClaimResult>
 ```
 
 Claims the referral behind this install for the person who just signed up. `installerId` is your own stable id for that person, 1 to 128 characters. Calling again with the same id returns the same claim. A `status` of `none` is an answer, not an error.
+
+A call made while the first-launch check is still open waits for it, up to 30 seconds, so do not block your next screen on the answer.
+
+---
+
+#### `signedUp(userId)`
+
+```ts
+signedUp(userId: string): Promise<ReferralClaimResult>
+```
+
+Reports that a person created an account, so the signup counts for the link this install came from. Call it when the account is created, not at app launch or when an existing user signs in.
+
+`userId` is your own stable id for that person, 1 to 128 characters. Use the same id you give `trialStarted`, never an email or other personal data. Calling again with the same id is safe.
+
+It makes the same report as `claimReferral`, so use one of the two. The answer is a `ReferralClaimResult` and describes the referral, if a referral link led to the install. `none` means that there was no referral. It does not say whether the signup was counted.
+
+The call fails for the same reasons as `trialStarted`. A call made while the first-launch check is still open waits for it, up to 30 seconds, so do not block your next screen on the answer.
+
+---
+
+#### `trialStarted(userId)`
+
+```typescript
+trialStarted(userId: string): Promise<TrialStartedResult>
+```
+
+Reports that a person started a free trial, so the trial counts for the link this install came from. Call it when the trial starts, not at app launch.
+
+`userId` is your own stable id for that person, 1 to 128 characters. Use the same id you give `signedUp`, never an email or other personal data. Calling again with the same id is safe.
+
+| `TrialStartedResult` | Meaning |
+|---|---|
+| `'counted'` | The trial was counted. |
+| `'already_counted'` | The trial of this user was counted before. |
+| `'not_counted'` | Nothing was counted: counting free trials is off for this app in the dashboard, or no WarpLink link led to this install. |
+
+The call rejects with a `WarpLinkError` when the SDK is not configured, the id is empty or too long, the key is refused, or the server cannot be reached after its retries. A call made while the first-launch check is still open waits for it, up to 30 seconds, so do not block your next screen on the answer.
+
+---
+
+#### `clearAttribution()`
+
+```typescript
+clearAttribution(): Promise<void>
+```
+
+Forgets this install's attribution, so you can test a first launch again without deleting the app: the cached match, the attempt and completed markers, and any held referral invitation. Only the device is cleared. Server records are not deleted.
+
+This is for testing. With a `wl_live_` key it does nothing and resolves. With a `wl_test_` key and `automaticDeferredDeepLinks` on, a check in progress is discarded and a new check starts. A match from it reaches `onLink`.
+
+**Errors:** `E_NOT_CONFIGURED` before `configure`. `E_STORAGE_ERROR` when a stored item could not be deleted and some state may remain. Calling again is safe.
+
+---
+
+#### `sdkVersion()`
+
+```typescript
+sdkVersion(): Promise<string>
+```
+
+Returns the version of the native WarpLink SDK that your app runs. This is read from the native side, not from the `@warplink/react-native` package.
+
+---
+
+#### `isAttributionComplete()`
+
+```typescript
+isAttributionComplete(): Promise<boolean>
+```
+
+`true` when the first-launch check has finished for this install. It reads `false` again after the app is deleted and installed again, because a reinstall is checked again.
 
 ---
 
@@ -367,10 +439,11 @@ Get the deep link that launched the app (cold start). Returns `null` if the app 
 |------------|------|
 | `E_NOT_CONFIGURED` | SDK not configured yet |
 | `E_INVALID_URL` | URL is not a recognized WarpLink domain |
-| `E_LINK_NOT_FOUND` | Link does not exist or is inactive |
+| `E_LINK_NOT_FOUND` | Link does not exist or is turned off |
 | `E_PASSWORD_REQUIRED` | Link is password protected, so it resolves to nothing |
 | `E_NETWORK_ERROR` | Network request failed |
-| `E_SERVER_ERROR` | API returned a 5xx error |
+| `E_SERVER_ERROR` | The server refused or failed the request: a 5xx, an expired link (410) or a rate limit (429) |
+| `E_INVALID_API_KEY` | Key rejected by server |
 | `E_DECODING_ERROR` | Response parsing failed |
 
 **Example:**
@@ -411,7 +484,7 @@ not an error.
 |------------|------|
 | `E_NOT_CONFIGURED` | SDK not configured yet |
 | `E_NETWORK_ERROR` | Network request failed |
-| `E_SERVER_ERROR` | API returned a 5xx error |
+| `E_SERVER_ERROR` | The server refused or failed the request: a 5xx or a rate limit (429) |
 
 **Example:**
 
@@ -422,7 +495,7 @@ if (result.kind === 'matched') {
 }
 ```
 
-A `matched` result is returned to you and is not sent to `onLink`.
+A `matched` result is returned to you. It also reaches `onLink` when it replaces a different link that `onLink` already received from the first-launch check.
 
 ---
 
@@ -521,24 +594,27 @@ interface WarpLinkConfig {
 
 | Property | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
-| `apiKey` | `string` | Yes | | Your WarpLink **SDK key**, created under **API Keys** > **SDK key** in the dashboard. Must match `wl_live_` or `wl_test_` + 32 alphanumeric characters. An API key satisfies the format check but cannot record installs. |
+| `apiKey` | `string` | Yes | | Your WarpLink **SDK key**, created under **Keys** > **SDK keys** in the dashboard. Must match `wl_live_` or `wl_test_` + 32 alphanumeric characters. An API key satisfies the format check but cannot record installs. |
 | `onLink` | `DeepLinkListener` | No | | Single sink for cold-start, warm-start, AND deferred deep links. Providing it enables the opt-out auto-wiring. Disambiguate deferred results via `deepLink.isDeferred`. Native config failures arrive here as `{ error }`. |
 | `automaticDeepLinks` | `boolean` | No | `true` | Auto-handle cold + warm start through `onLink`. Only applies when `onLink` is set. |
 | `automaticDeferredDeepLinks` | `boolean` | No | `true` | Auto-fire the deferred check from `configure()` and deliver through `onLink`. The check itself runs with or without `onLink`, because it is the install attribution request; `onLink` only decides whether the match is handed back to you. |
 | `tetherReadMode` | `TetherReadMode` | No | `'pasteButton'` | When the SDK reads the clipboard for a Tether code. See [`TetherReadMode`](#tetherreadmode). Applied on iOS only, because Android reads no clipboard. |
 | `apiEndpoint` | `string` | No | `"https://api.warplink.app/v1"` | The API endpoint URL. Override for testing or custom deployments. |
 | `debugLogging` | `boolean` | No | `false` | Enable debug logging in the native console. |
-| `linkDomains` | `string[]` | No | `[]` | Extra hosts that serve your links, on top of `aplnk.to`. Declare your verified custom domain here so links on it resolve on the very first launch and on offline launches. Additive: merged with the domains the SDK fetches. Full URLs are accepted and reduced to their host. See [Custom link domains](#custom-link-domains). |
+| `linkDomains` | `string[]` | No | `[]` | Extra hosts that serve your links, on top of `aplnk.to`. Declare your app's subdomain (`yourapp.aplnk.to`) and any custom domain here so links on them resolve on the very first launch and on offline launches. Additive: merged with the domains the SDK fetches. Full URLs are accepted and reduced to their host. See [Custom link domains](#custom-link-domains). |
 | `matchWindowHours` | `number` | No | | **Server-side only / deprecated.** The effective match window is set per link in the dashboard (6 hours by default, 24 at most). Accepted for backward compatibility but has no client-side effect. |
 
 #### Custom link domains
 
-The SDK always recognizes `aplnk.to`. It also fetches your organization's
-verified custom domains and caches them, but that answer arrives over the
+Your links are on your app's subdomain, such as `yourapp.aplnk.to` (the
+dashboard shows yours), or on a custom domain. Apps made before app subdomains
+also keep `aplnk.to`.
+
+The SDK always recognizes `aplnk.to`. It also fetches your app subdomain and
+your verified custom domains and caches them, but that answer arrives over the
 network, and "is this URL mine?" has to be answered the instant a link opens
-your app. On a genuinely first launch, or any launch that starts offline, the
-fetched list is not there yet and a custom-domain link is handed back to your
-app unresolved.
+your app. On a first launch, or any launch that starts offline, the fetched
+list is not there yet and your link is handed back to your app unresolved.
 
 Declaring the domain locally closes that gap. Three places work, and all of them
 are merged with each other and with the fetched list:
@@ -546,7 +622,7 @@ are merged with each other and with the fetched list:
 ```tsx
 WarpLink.configure({
   apiKey: 'wl_live_yoursdkkeyhere000000000000000000',
-  linkDomains: ['links.yourapp.com'],
+  linkDomains: ['yourapp.aplnk.to', 'links.yourapp.com'],
   onLink: handleLink,
 });
 ```
@@ -555,6 +631,7 @@ WarpLink.configure({
 <!-- iOS: ios/YourApp/Info.plist -->
 <key>WarpLinkDomains</key>
 <array>
+  <string>yourapp.aplnk.to</string>
   <string>links.yourapp.com</string>
 </array>
 ```
@@ -563,7 +640,7 @@ WarpLink.configure({
 <!-- Android: android/app/src/main/AndroidManifest.xml, inside <application> -->
 <meta-data
     android:name="app.warplink.DOMAINS"
-    android:value="links.yourapp.com,go.yourapp.com" />
+    android:value="yourapp.aplnk.to,links.yourapp.com" />
 ```
 
 The native declarations suit an app whose links can arrive before the
@@ -572,9 +649,9 @@ host, so `https://Links.YourApp.com/` and `links.yourapp.com` mean the same
 thing. `www.` is a different host and is never stripped.
 
 Declaring a domain does not by itself make the operating system open your app
-for it. The domain still has to be verified and live in the dashboard, listed in
-your iOS Associated Domains entitlement (`applinks:links.yourapp.com`), and
-declared in your Android intent filter.
+for it. List each host in your iOS Associated Domains entitlement
+(`applinks:yourapp.aplnk.to`) and in your Android intent filter. A custom
+domain also has to be verified and live in the dashboard.
 
 ---
 
@@ -592,6 +669,12 @@ interface WarpLinkDeepLink {
   matchType: 'deterministic' | 'probabilistic' | null;
   matchConfidence: number | null;
   matchGuaranteed: boolean;
+  attributionId: string | null;
+  matchMethod: MatchMethod | null;
+  evidenceClass: EvidenceClass | null;
+  replayState: ReplayState | null;
+  capturedParams: Record<string, unknown>;
+  tappedAt: string | null;
 }
 ```
 
@@ -600,11 +683,17 @@ interface WarpLinkDeepLink {
 | `linkId` | `string` | The unique identifier of the link. |
 | `destination` | `string` | The resolved destination URL. |
 | `deepLinkUrl` | `string \| null` | The platform-specific deep link URL (e.g., `myapp://product/123`), if configured on the link. |
-| `customParams` | `Record<string, unknown>` | Custom parameters attached to the link. |
+| `customParams` | `Record<string, unknown>` | On a direct tap, the query parameters of the link's destination URL, as strings. A first-launch match can carry none. |
 | `isDeferred` | `boolean` | Whether this deep link was resolved via deferred attribution. |
-| `matchType` | `'deterministic' \| 'probabilistic' \| null` | The type of attribution match. `null` for direct links. |
-| `matchConfidence` | `number \| null` | The confidence score (0.0 to 1.0). `null` for direct links. |
+| `matchType` | `'deterministic' \| 'probabilistic' \| null` | The type of attribution match. A tapped link reads `'deterministic'`. |
+| `matchConfidence` | `number \| null` | The confidence score (0.0 to 1.0). A tapped link reads `1.0`. |
 | `matchGuaranteed` | `boolean` | `true` only when the match was deterministic. Use it, like `matchConfidence`, to pick the destination to route to, not as a credential: a probabilistic match is an estimated match from device signals, so use it to route the user, not to identify them. Authenticate the user and check authorization separately before anything sensitive. |
+| `attributionId` | `string \| null` | The id of the attribution record behind this match, when there is one. |
+| `matchMethod` | [`MatchMethod`](#matchmethod-evidenceclass-and-replaystate) `\| null` | How the match was made. |
+| `evidenceClass` | [`EvidenceClass`](#matchmethod-evidenceclass-and-replaystate) `\| null` | How strong the evidence is. |
+| `replayState` | [`ReplayState`](#matchmethod-evidenceclass-and-replaystate) `\| null` | Whether this is the first answer for the match or a repeat of it. |
+| `capturedParams` | `Record<string, unknown>` | The parameters captured at the tap. Empty when there are none. |
+| `tappedAt` | `string \| null` | When the link was tapped, as an ISO 8601 string. |
 
 **Working with `customParams`:**
 
@@ -612,7 +701,7 @@ interface WarpLinkDeepLink {
 const link = await WarpLink.handleDeepLink(url);
 if (link) {
   const productId = link.customParams['product_id'] as string | undefined;
-  const discount = link.customParams['discount'] as number | undefined;
+  const discount = Number(link.customParams['discount'] ?? 0);
   if (productId) {
     navigateToProduct(productId, discount);
   }
@@ -632,6 +721,12 @@ interface AttributionResult {
   matchConfidence: number;
   matchGuaranteed: boolean;
   isDeferred: boolean;
+  attributionId: string | null;
+  matchMethod: MatchMethod | null;
+  evidenceClass: EvidenceClass | null;
+  replayState: ReplayState | null;
+  capturedParams: Record<string, unknown>;
+  tappedAt: string | null;
 }
 ```
 
@@ -643,8 +738,64 @@ interface AttributionResult {
 | `matchGuaranteed` | `boolean` | `true` only when the match was deterministic. Use it, like `matchConfidence`, to pick the destination to route to, not as a credential: a probabilistic match is an estimated match from device signals, so use it to route the user, not to identify them. Authenticate the user and check authorization separately before anything sensitive. |
 | `isDeferred` | `boolean` | Whether this attribution was from a deferred deep link. |
 
+It also has `attributionId`, `matchMethod`, `evidenceClass`, `replayState`, `capturedParams` and `tappedAt`, as described for [`WarpLinkDeepLink`](#warplinkdeeplink).
+
 > **Removed in 1.1.0:** the `installId` field. The native serializers never
 > emitted it, so it was always `null`.
+
+---
+
+### `MatchMethod`, `EvidenceClass` and `ReplayState`
+
+```typescript
+type MatchMethod =
+  | 'install_token'     // an invitation or a Tether code
+  | 'android_referrer'  // a tap token from the Play Install Referrer
+  | 'referrer'          // a plain link ID from the Play Install Referrer
+  | 'device_id'         // the same install asking again
+  | 'link_open'         // a tapped link
+  | 'probabilistic';    // an estimate from device signals
+type EvidenceClass = 'exact' | 'estimated' | 'legacy_link';
+type ReplayState = 'original' | 'replayed';
+```
+
+A value that this SDK version does not know reads as `null`. Never read `null` as exact.
+
+`AttributionEvidence` is the exported type for the six evidence fields above.
+
+---
+
+### `ReferralClaimResult`
+
+The answer to `claimReferral` and `signedUp`.
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `status` | `ReferralClaimStatus` | `'claimed'`, `'flagged'`, `'ignored'` or `'none'`. |
+| `referralId` | `string \| null` | The referral's id. `null` for `'none'`. |
+| `linkId`, `linkUrl` | `string \| null` | The link the referral came from. |
+| `matchMethod` | `MatchMethod \| null` | How the referral was matched. |
+| `isExact` | `boolean` | `true` when the match rests on exact evidence. |
+| `matchConfidence` | `number \| null` | The confidence of an estimated match. |
+| `flags` | `string[]` | Reasons for review, for example `outside_window`. |
+| `duplicateOf` | `string \| null` | For `'ignored'`, the referral that holds the credit. |
+| `updated` | `boolean` | `true` when this call replaced an estimate with an exact match. |
+| `replayState` | `ReplayState \| null` | `'original'` or `'replayed'`. |
+
+---
+
+### `DeferredCheckStatus`
+
+```typescript
+type DeferredCheckState =
+  | 'notChecked' | 'checking' | 'matched' | 'noMatch'
+  | 'waiting' | 'skippedOldInstall' | 'stopped';
+
+interface DeferredCheckStatus {
+  state: DeferredCheckState;
+  retryAt?: number; // epoch milliseconds, only when state is 'waiting'
+}
+```
 
 ---
 
@@ -750,6 +901,7 @@ const ErrorCodes = {
   E_LINK_NOT_FOUND: 'E_LINK_NOT_FOUND',
   E_PASSWORD_REQUIRED: 'E_PASSWORD_REQUIRED',
   E_DECODING_ERROR: 'E_DECODING_ERROR',
+  E_STORAGE_ERROR: 'E_STORAGE_ERROR',
 } as const;
 ```
 
@@ -760,11 +912,12 @@ const ErrorCodes = {
 | `E_INVALID_API_KEY` | Key rejected by server (revoked, incorrect, or an API key instead of an SDK key). |
 | `E_KEY_APP_MISMATCH` | The SDK key is valid but tied to a different app. Use the SDK key created for this app. |
 | `E_NETWORK_ERROR` | Network unreachable or request timed out. |
-| `E_SERVER_ERROR` | Server returned a 5xx error. |
+| `E_SERVER_ERROR` | The server refused or failed the request: a 5xx, an expired link (410), a rate limit (429) or a refused invitation. |
 | `E_INVALID_URL` | URL is not a recognized WarpLink domain. |
-| `E_LINK_NOT_FOUND` | Link slug doesn't exist or is inactive (404). |
+| `E_LINK_NOT_FOUND` | Link slug doesn't exist or is turned off (404). |
 | `E_PASSWORD_REQUIRED` | Link is password protected (403), so it resolves to no destination and no platform URLs. |
 | `E_DECODING_ERROR` | Malformed or unexpected server response. |
+| `E_STORAGE_ERROR` | `clearAttribution()` could not delete a stored item. Call it again. |
 
 See [Error Handling](error-handling.md) for recommended recovery actions for each code.
 
@@ -776,7 +929,7 @@ Union type of all error code string values.
 
 ```typescript
 type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];
-// 'E_NOT_CONFIGURED' | 'E_INVALID_API_KEY_FORMAT' | ... | 'E_DECODING_ERROR'
+// 'E_NOT_CONFIGURED' | 'E_INVALID_API_KEY_FORMAT' | ... | 'E_STORAGE_ERROR'
 ```
 
 ## Related Guides

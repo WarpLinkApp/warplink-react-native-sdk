@@ -112,16 +112,18 @@ optional.
   so warm-start intents reach the SDK. See
   [Android setup](docs/integration-guide.md#android-launchmode).
 
-### Using a custom link domain
+### Declare your link hosts
 
-`aplnk.to` works out of the box. If your links are on your own domain, declare it
-so the SDK recognizes it on the very first launch, before it has fetched your
-domain list and even with no network:
+Your links are on your app's subdomain, such as `yourapp.aplnk.to` (the
+dashboard shows yours), or on your own domain. Declare those hosts so the SDK
+recognizes them on the very first launch, before it has fetched your domain list
+and even with no network. Apps made before app subdomains also keep `aplnk.to`,
+which the SDK always recognizes.
 
 ```tsx
 WarpLink.configure({
   apiKey: 'wl_live_yoursdkkeyhere000000000000000000',
-  linkDomains: ['links.yourapp.com'],
+  linkDomains: ['yourapp.aplnk.to', 'links.yourapp.com'],
   onLink: handleLink,
 });
 ```
@@ -179,13 +181,27 @@ function App() {
 - **Universal Link & App Link Handling:** resolve incoming deep links to destinations and custom parameters. See the [Integration Guide](docs/integration-guide.md).
 - **Deferred Deep Links:** route users to specific content even after App Store or Play Store install. See [Deferred Deep Links](docs/deferred-deep-links.md).
 - **Install Attribution:** deterministic and probabilistic matching with confidence scores. See [Attribution](docs/attribution.md).
-- **Tether handoff:** carry an invitation code from the install page into the app. The default `<WarpLinkPasteButton />` reads the clipboard only when the person taps it, with no paste alert. Switch to `tetherReadMode: 'automatic'` or call `WarpLink.readTether()` when you want to control the read. Android reads no clipboard. See the [API Reference](docs/api-reference.md#readtether) and [warplink.app/docs/tether](https://warplink.app/docs/tether).
+- **Tether handoff:** carry the link a person tapped on an iPhone through the App Store to the installed app. The default `<WarpLinkPasteButton />` reads the clipboard only when the person taps it, with no paste alert. Switch to `tetherReadMode: 'automatic'` or call `WarpLink.readTether()` when you want to control the read. Android reads no clipboard. See the [API Reference](docs/api-reference.md#readtether) and [warplink.app/docs/tether](https://warplink.app/docs/tether).
 - **Cross-Platform:** single TypeScript API for both iOS and Android with platform-specific native bridges.
 - **No ATT Required:** uses IDFV on iOS (exempt from App Tracking Transparency). No IDFA, no user prompts.
 - **Debug Logging:** enable with `{ debugLogging: true }` in configure options to trace SDK behavior.
 - **Native SDK version:** `await WarpLink.sdkVersion()` returns the version the native SDK reports.
 - **Attribution completion:** `await WarpLink.isAttributionComplete()` tells you whether the deferred check has definitively finished for this install.
 - **Zero Dependencies:** no third-party runtime dependencies. Only peer dependencies on `react` and `react-native`.
+
+## Signups and free trials
+
+Tell WarpLink when a person creates an account or starts a free trial, so it counts for the link their install came from. Make each call when it happens, not at app launch:
+
+```typescript
+// After a new account is created
+WarpLink.signedUp(user.warpLinkId).catch((error) => console.warn(error.message));
+
+// After a free trial starts
+WarpLink.trialStarted(user.warpLinkId).catch((error) => console.warn(error.message));
+```
+
+`userId` is your own stable id for that person, 1 to 128 characters, never an email. A call made while the first-launch check is still open waits for it, up to 30 seconds, so do not block your next screen on the answer. If your app already calls `claimReferral` when an account is created, that call counts the signup, so do not add `signedUp`. See [`trialStarted`](docs/api-reference.md#trialstarteduserid) for the answers.
 
 ## Documentation
 
@@ -202,7 +218,7 @@ function App() {
 
 ## Links
 
-- [WarpLink Dashboard](https://warplink.app)
+- [WarpLink Dashboard](https://dash.warplink.app)
 - [Changelog](CHANGELOG.md)
 
 ## License
